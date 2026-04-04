@@ -1,29 +1,29 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  View,
-  StyleSheet,
-  TextInput,
-  ScrollView,
-  Text,
-  SafeAreaView,
   Alert,
   Modal,
-  TouchableOpacity
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import Button from '../components/Button';
-import DayGroupedExpenseList from '../components/DayGroupedExpenseList';
 import CategoryPicker from '../components/CategoryPicker';
 import DatePicker from '../components/DatePicker';
+import DayGroupedExpenseList from '../components/DayGroupedExpenseList';
 import ExpenseTypeSelector from '../components/ExpenseTypeSelector';
+import { addCategory, createExpense, deleteExpense, getCategories, getExpenses, updateExpense } from '../database/db';
 import { setExpenses } from '../store/slices/expensesSlice';
-import { createExpense, getExpenses, getCategories, updateExpense, deleteExpense, addCategory } from '../database/db';
 import { getCurrentMonthDateRange } from '../utils/calculations';
 
 const ExpenseFormScreen = ({ navigation, route }) => {
   const dispatch = useDispatch();
   const { expenses } = useSelector(state => state.expenses);
-  
+
   // Extract SMS data from route params if coming from SMS screen
   const smsData = route?.params?.smsData;
 
@@ -50,11 +50,11 @@ const ExpenseFormScreen = ({ navigation, route }) => {
 
   // Handle SMS data and open modal
   useEffect(() => {
-    if (smsData?.amount) {
+    if (smsData) {
       setFormData(prev => ({
         ...prev,
-        amount: smsData.amount.toString(),
-        description: smsData.merchant || ''
+        amount: smsData.parsedAmount ? smsData.parsedAmount.toString() : '',
+        description: smsData.parsedMerchant || smsData.messageText || ''
       }));
       setShowForm(true);
     }
@@ -147,7 +147,7 @@ const ExpenseFormScreen = ({ navigation, route }) => {
       'Delete Expense?',
       `Are you sure you want to delete ₹${expense.amount.toFixed(2)} from ${new Date(expense.expenseDate).toLocaleDateString()}?`,
       [
-        { text: 'Cancel', onPress: () => {}, style: 'cancel' },
+        { text: 'Cancel', onPress: () => { }, style: 'cancel' },
         {
           text: 'Delete',
           onPress: async () => {
@@ -338,7 +338,6 @@ const ExpenseFormScreen = ({ navigation, route }) => {
               </>
             )}
 
-            <Text style={styles.sectionTitle}>✅ Save</Text>
             <View style={styles.buttonGroup}>
               <Button
                 label="Cancel"

@@ -6,19 +6,23 @@ const { getInboxSMS } = NativeModules;
  * Request SMS reading permissions from user
  */
 export const requestSMSPermission = async () => {
+  console.log("requestSMSPermission Called");
   try {
-    const permission = await PermissionsAndroid.request(
-      PermissionsAndroid.PERMISSIONS.READ_SMS,
-      {
-        title: 'SMS Permission Required',
-        message: 'This app needs access to your SMS to read bank transactions.',
-        buttonNeutral: 'Ask Me Later',
-        buttonNegative: 'Cancel',
-        buttonPositive: 'OK'
-      }
-    );
-    return permission === PermissionsAndroid.RESULTS.GRANTED;
+    console.log("trying requestSMSPermission Called");
+    // const permission = await PermissionsAndroid.request(
+    //   PermissionsAndroid.PERMISSIONS.READ_SMS,
+    //   {
+    //     title: 'SMS Permission Required',
+    //     message: 'This app needs access to your SMS to read bank transactions.',
+    //     buttonNeutral: 'Ask Me Later',
+    //     buttonNegative: 'Cancel',
+    //     buttonPositive: 'OK'
+    //   }
+    // );
+    console.log("trying requestSMSPermission Called 2");
+    return false;
   } catch (error) {
+    console.log("Error requesting SMS Permission");
     console.error('Error requesting SMS permission:', error);
     return false;
   }
@@ -34,6 +38,7 @@ export const checkSMSPermission = async () => {
     );
     return permission;
   } catch (error) {
+    console.log("Error Checking SMS permission");
     console.error('Error checking SMS permission:', error);
     return false;
   }
@@ -46,9 +51,12 @@ export const checkSMSPermission = async () => {
 export const fetchSMSFromDevice = async (daysBefore = 90) => {
   try {
     // Check permission first
+    console.log("fetch SMS from device Called");
     const hasPermission = await checkSMSPermission();
+    console.log("hasPermission", hasPermission);
     if (!hasPermission) {
       const granted = await requestSMSPermission();
+      console.log("granted", granted);
       if (!granted) {
         console.warn('SMS permission denied. Using mock data.');
         return getMockSMS(daysBefore);
@@ -85,10 +93,10 @@ export const fetchSMSFromDevice = async (daysBefore = 90) => {
  */
 const getMockSMS = (daysBefore = 90) => {
   const now = new Date();
-  
+
   // Generate more realistic mock data based on days requested
   const mockMessages = [];
-  
+
   for (let i = 0; i < Math.min(daysBefore, 20); i++) {
     const banks = [
       { address: 'ICICIBANK', prefix: 'ICICI' },
@@ -96,11 +104,11 @@ const getMockSMS = (daysBefore = 90) => {
       { address: 'BOB', prefix: 'BOB' },
       { address: 'BARODAGRAMIN', prefix: 'Baroda' }
     ];
-    
+
     const bank = banks[i % banks.length];
     const amounts = [500, 1500, 2000, 300, 1200, 800, 3000];
     const merchants = ['Amazon', 'Flipkart', 'Zomato', 'Uber', 'Starbucks', 'Mall', 'Restaurant'];
-    
+
     mockMessages.push({
       _id: i + 1,
       address: bank.address,

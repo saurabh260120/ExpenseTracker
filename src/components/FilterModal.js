@@ -6,8 +6,10 @@ import {
   TouchableOpacity,
   Modal,
   SafeAreaView,
-  ScrollView
+  ScrollView,
+  TextInput
 } from 'react-native';
+import DatePicker from './DatePicker';
 
 const FilterModal = ({ visible, onClose, onApply, filterState, setFilterState }) => {
   const statusOptions = [
@@ -96,7 +98,42 @@ const FilterModal = ({ visible, onClose, onApply, filterState, setFilterState })
           {/* Amount Range (optional) */}
           <View style={styles.filterSection}>
             <Text style={styles.filterLabel}>Min Amount</Text>
-            <Text style={styles.filterHint}>Show only transactions above ₹{filterState.minAmount || 0}</Text>
+            <View style={styles.inputContainer}>
+              <Text style={styles.currencyPrefix}>₹</Text>
+              <TextInput
+                style={styles.amountInput}
+                keyboardType="decimal-pad"
+                placeholder="0"
+                value={filterState.minAmount ? filterState.minAmount.toString() : ''}
+                onChangeText={(text) => setFilterState({ ...filterState, minAmount: text })}
+              />
+            </View>
+          </View>
+
+          {/* Date Filter */}
+          <View style={styles.filterSection}>
+            <Text style={styles.filterLabel}>Date Filter</Text>
+            {filterState.date ? (
+              <View style={styles.dateRow}>
+                <View style={{ flex: 1 }}>
+                  <DatePicker 
+                    selectedDate={filterState.date} 
+                    onSelect={(date) => setFilterState({ ...filterState, date })}
+                  />
+                </View>
+                <TouchableOpacity 
+                  onPress={() => setFilterState({ ...filterState, date: null })}
+                  style={styles.clearDateBtn}
+                >
+                  <Text style={styles.clearDateText}>Clear</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <DatePicker 
+                selectedDate={new Date()} 
+                onSelect={(date) => setFilterState({ ...filterState, date })}
+              />
+            )}
           </View>
 
           {/* Buttons */}
@@ -104,7 +141,7 @@ const FilterModal = ({ visible, onClose, onApply, filterState, setFilterState })
             <TouchableOpacity
               style={[styles.button, styles.resetButton]}
               onPress={() => {
-                setFilterState({ status: 'all', bank: 'all', minAmount: 0 });
+                setFilterState({ status: 'all', bank: 'all', minAmount: 0, date: null });
               }}
             >
               <Text style={styles.resetButtonText}>Reset Filters</Text>
@@ -213,6 +250,43 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#fff'
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderColor: '#d1d5db',
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    backgroundColor: '#fff'
+  },
+  currencyPrefix: {
+    fontSize: 14,
+    color: '#6b7280',
+    marginRight: 8
+  },
+  amountInput: {
+    flex: 1,
+    paddingVertical: 8,
+    fontSize: 14,
+    color: '#1f2937'
+  },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12
+  },
+  clearDateBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: '#fee2e2',
+    borderRadius: 6,
+    marginBottom: 8
+  },
+  clearDateText: {
+    color: '#ef4444',
+    fontSize: 12,
+    fontWeight: '600'
   }
 });
 

@@ -64,12 +64,7 @@ export const SCHEMA = `
 `;
 
 export const CATEGORIES_DEFAULT = [
-  { name: 'Food & Dining', color: '#ef4444', icon: 'utensils' },
-  { name: 'Transport', color: '#f97316', icon: 'car' },
-  { name: 'Shopping', color: '#eab308', icon: 'shopping-bag' },
-  { name: 'Utilities & Bills', color: '#22c55e', icon: 'lightbulb' },
-  { name: 'Healthcare', color: '#06b6d4', icon: 'heart' },
-  { name: 'Entertainment', color: '#8b5cf6', icon: 'play' },
-  { name: 'Education', color: '#ec4899', icon: 'book' },
+  { name: 'Food', color: '#ef4444', icon: 'utensils' },
+  { name: 'Bills', color: '#22c55e', icon: 'lightbulb' },
   { name: 'Others', color: '#6b7280', icon: 'dots' }
 ];

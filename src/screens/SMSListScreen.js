@@ -1,24 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  View,
-  StyleSheet,
-  FlatList,
   ActivityIndicator,
-  Text,
   Alert,
+  FlatList,
   SafeAreaView,
+  StyleSheet,
+  Text,
+  TextInput,
   TouchableOpacity,
-  TextInput
+  View
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import Button from '../components/Button';
-import SMSListItem from '../components/SMSListItem';
 import FilterModal from '../components/FilterModal';
 import SMSActionModal from '../components/SMSActionModal';
-import { fetchSMSFromDevice } from '../services/smsReader';
-import { parseBankSMS } from '../parsers/bankSmsParser';
-import { setSMSMessages, setLoading } from '../store/slices/smsSlice';
+import SMSListItem from '../components/SMSListItem';
 import { getSMSMessages, saveSMSMessage, updateSMSMessage } from '../database/db';
+import { parseBankSMS } from '../parsers/bankSmsParser';
+import { fetchSMSFromDevice } from '../services/smsReader';
+import { setLoading, setSMSMessages } from '../store/slices/smsSlice';
 
 const SMS_PAGE_SIZE = 20;
 
@@ -39,7 +39,8 @@ const SMSListScreen = ({ navigation }) => {
   const [filters, setFilters] = useState({
     status: 'all',
     bank: 'all',
-    minAmount: 0
+    minAmount: 0,
+    date: null
   });
 
   // Action Modal
@@ -87,6 +88,20 @@ const SMSListScreen = ({ navigation }) => {
     // Bank filter
     if (filters.bank !== 'all') {
       filtered = filtered.filter(m => m.parsedBank?.includes(filters.bank));
+    }
+
+    // Min Amount filter
+    if (filters.minAmount > 0) {
+      filtered = filtered.filter(m => (m.parsedAmount || 0) >= parseFloat(filters.minAmount));
+    }
+
+    // Date filter
+    if (filters.date) {
+      const filterDateStr = new Date(filters.date).toISOString().split('T')[0];
+      filtered = filtered.filter(m => {
+        if (!m.receivedDate) return false;
+        return m.receivedDate.startsWith(filterDateStr);
+      });
     }
 
     // Search filter
@@ -199,7 +214,11 @@ const SMSListScreen = ({ navigation }) => {
               setShowActionModal(true);
             }}
           >
-            <SMSListItem sms={item} />
+            <SMSListItem
+              sms={item}
+              onMarkExpense={() => handleToggleSMS(item, 'isExpense')}
+              onMarkIgnore={() => handleToggleSMS(item, 'isIgnored')}
+            />
           </TouchableOpacity>
         )}
         ListEmptyComponent={
@@ -300,20 +319,6 @@ const SMSListScreen = ({ navigation }) => {
                 label="1yr"
                 onPress={() => setDays(365)}
                 variant={days === 365 ? 'primary' : 'secondary'}
-                size="small"
-                style={styles.daysButton}
-              />
-              <Button
-                label="2yr"
-                onPress={() => setDays(730)}
-                variant={days === 730 ? 'primary' : 'secondary'}
-                size="small"
-                style={styles.daysButton}
-              />
-              <Button
-                label="3yr"
-                onPress={() => setDays(1095)}
-                variant={days === 1095 ? 'primary' : 'secondary'}
                 size="small"
                 style={styles.daysButton}
               />

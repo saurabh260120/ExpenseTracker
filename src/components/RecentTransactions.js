@@ -8,7 +8,7 @@ import {
 
 const RecentTransactions = ({ expenses, limit = 5 }) => {
   // Sort by date (newest first) and take limit
-  const recentExpenses = expenses
+  const recentExpenses = [...expenses]
     .sort((a, b) => new Date(b.expenseDate) - new Date(a.expenseDate))
     .slice(0, limit);
 

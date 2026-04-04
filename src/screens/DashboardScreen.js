@@ -5,7 +5,8 @@ import {
   ScrollView,
   Text,
   SafeAreaView,
-  TouchableOpacity
+  TouchableOpacity,
+  Alert
 } from 'react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import Button from '../components/Button';
@@ -15,7 +16,7 @@ import SimpleBarChart from '../components/SimpleBarChart';
 import DailySpendingTrend from '../components/DailySpendingTrend';
 import ComparisonMetrics from '../components/ComparisonMetrics';
 import RecentTransactions from '../components/RecentTransactions';
-import { getExpenses } from '../database/db';
+import { getExpenses, resetDatabase } from '../database/db';
 import { setExpenses } from '../store/slices/expensesSlice';
 import {
   calculateTotalExpenses,
@@ -134,6 +135,29 @@ const DashboardScreen = ({ navigation }) => {
   const daysInSelectedMonth = daysInMonth(selectedMonth);
   const avgPerDay = monthlyTotal / daysInSelectedMonth;
 
+  const handleResetDatabase = () => {
+    Alert.alert(
+      'Reset Database',
+      'Are you sure you want to permanently delete all data? This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await resetDatabase();
+              await loadDashboardData();
+              Alert.alert('Success', 'Database has been fully reset.');
+            } catch (error) {
+              Alert.alert('Error', 'Failed to reset database.');
+            }
+          }
+        }
+      ]
+    );
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
@@ -250,6 +274,12 @@ const DashboardScreen = ({ navigation }) => {
             </Text>
           </Card>
         )}
+
+        <View style={styles.resetContainer}>
+          <TouchableOpacity style={styles.resetButton} onPress={handleResetDatabase}>
+            <Text style={styles.resetButtonText}>⚠️ Reset Database</Text>
+          </TouchableOpacity>
+        </View>
 
         <View style={styles.spacer} />
       </ScrollView>
@@ -445,6 +475,24 @@ const styles = StyleSheet.create({
   emptySubtext: {
     fontSize: 14,
     color: '#9ca3af'
+  },
+  resetContainer: {
+    padding: 16,
+    alignItems: 'center',
+    marginTop: 10
+  },
+  resetButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    backgroundColor: '#fee2e2',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#fca5a5'
+  },
+  resetButtonText: {
+    color: '#dc2626',
+    fontWeight: '700',
+    fontSize: 14
   },
   spacer: {
     height: 24

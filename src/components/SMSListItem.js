@@ -1,10 +1,10 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import Card from './Card';
 
-const SMSListItem = ({ sms }) => {
+const SMSListItem = ({ sms, onMarkExpense, onMarkIgnore }) => {
   const isExpense = sms.isExpense === 1 || sms.isExpense === true;
   const isIgnored = sms.isIgnored === 1 || sms.isIgnored === true;
+  const isPending = !isExpense && !isIgnored;
 
   return (
     <Card style={styles.card}>
@@ -23,7 +23,7 @@ const SMSListItem = ({ sms }) => {
           {sms.parsedAmount && (
             <Text style={styles.amount}>₹{sms.parsedAmount.toFixed(2)}</Text>
           )}
-          
+
           <View style={styles.statusContainer}>
             {isExpense && (
               <View style={[styles.badge, styles.expenseBadge]}>
@@ -35,12 +35,23 @@ const SMSListItem = ({ sms }) => {
                 <Text style={styles.badgeText}>Ignored</Text>
               </View>
             )}
-            {!isExpense && !isIgnored && (
+            {isPending && (
               <Text style={styles.pendingText}>Pending</Text>
             )}
           </View>
         </View>
       </View>
+
+      {isPending && (
+        <View style={styles.actionsBox}>
+          <TouchableOpacity style={[styles.actionBtn, styles.expenseActionBtn]} onPress={onMarkExpense}>
+            <Text style={styles.expenseActionBtnText}>Mark Expense</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.actionBtn, styles.ignoreActionBtn]} onPress={onMarkIgnore}>
+            <Text style={styles.ignoreActionBtnText}>Ignore</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </Card>
   );
 };
@@ -106,6 +117,40 @@ const styles = StyleSheet.create({
   pendingText: {
     fontSize: 11,
     color: '#f59e0b',
+    fontWeight: '600'
+  },
+  actionsBox: {
+    flexDirection: 'row',
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#f3f4f6',
+    justifyContent: 'space-between',
+    gap: 8
+  },
+  actionBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 6,
+    alignItems: 'center',
+    borderWidth: 1
+  },
+  expenseActionBtn: {
+    backgroundColor: '#eff6ff',
+    borderColor: '#3b82f6'
+  },
+  ignoreActionBtn: {
+    backgroundColor: '#fef2f2',
+    borderColor: '#ef4444'
+  },
+  expenseActionBtnText: {
+    color: '#1d4ed8',
+    fontSize: 12,
+    fontWeight: '600'
+  },
+  ignoreActionBtnText: {
+    color: '#b91c1c',
+    fontSize: 12,
     fontWeight: '600'
   }
 });

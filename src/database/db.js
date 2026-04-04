@@ -57,12 +57,12 @@ export const saveSMSMessage = async (smsData) => {
       `INSERT INTO SMS_Messages (phoneNumber, messageText, parsedAmount, parsedMerchant, parsedBank, receivedDate)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [
-        smsData.phoneNumber,
-        smsData.messageText,
-        smsData.parsedAmount,
-        smsData.parsedMerchant,
-        smsData.parsedBank,
-        smsData.receivedDate
+        smsData.phoneNumber ?? null,
+        smsData.messageText ?? null,
+        smsData.parsedAmount ?? null,
+        smsData.parsedMerchant ?? null,
+        smsData.parsedBank ?? null,
+        smsData.receivedDate ?? null
       ]
     );
     return result.lastInsertRowId;
@@ -100,7 +100,9 @@ export const getSMSMessages = async (filters = {}) => {
 
     query += ' ORDER BY receivedDate DESC';
 
-    const results = await db.getAllAsync(query, params);
+    const results = params.length > 0 
+      ? await db.getAllAsync(query, params)
+      : await db.getAllAsync(query);
     return results;
   } catch (error) {
     console.error('Error fetching SMS:', error);
@@ -114,7 +116,7 @@ export const updateSMSMessage = async (smsId, updates) => {
     const setClause = Object.keys(updates)
       .map(key => `${key} = ?`)
       .join(', ');
-    const values = Object.values(updates);
+    const values = Object.values(updates).map(v => v === undefined ? null : v);
 
     await db.runAsync(
       `UPDATE SMS_Messages SET ${setClause}, updatedAt = CURRENT_TIMESTAMP WHERE id = ?`,
@@ -134,10 +136,10 @@ export const createExpense = async (expenseData) => {
       `INSERT INTO Expenses (amount, category, description, expenseDate, type, groupName, myShare, shareType, isCCTransfer, smsMessageId)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        expenseData.amount,
-        expenseData.category,
-        expenseData.description,
-        expenseData.expenseDate,
+        expenseData.amount ?? null,
+        expenseData.category ?? null,
+        expenseData.description ?? null,
+        expenseData.expenseDate ?? null,
         expenseData.type || 'personal',
         expenseData.groupName || null,
         expenseData.myShare || null,
@@ -176,7 +178,9 @@ export const getExpenses = async (filters = {}) => {
 
     query += ' ORDER BY expenseDate DESC';
 
-    const results = await db.getAllAsync(query, params);
+    const results = params.length > 0
+      ? await db.getAllAsync(query, params)
+      : await db.getAllAsync(query);
     return results;
   } catch (error) {
     console.error('Error fetching expenses:', error);
@@ -190,7 +194,7 @@ export const updateExpense = async (expenseId, updates) => {
     const setClause = Object.keys(updates)
       .map(key => `${key} = ?`)
       .join(', ');
-    const values = Object.values(updates);
+    const values = Object.values(updates).map(v => v === undefined ? null : v);
 
     await db.runAsync(
       `UPDATE Expenses SET ${setClause}, updatedAt = CURRENT_TIMESTAMP WHERE id = ?`,
@@ -267,6 +271,29 @@ export const getSyncMetadata = async (key) => {
     return result?.value || null;
   } catch (error) {
     console.error('Error getting metadata:', error);
+    throw error;
+  }
+};
+
+// Reset database
+export const resetDatabase = async () => {
+  const db = getDatabase();
+  try {
+    console.log('Resetting database...');
+    // Drop all tables
+    await db.execAsync(`
+      DROP TABLE IF EXISTS Expenses;
+      DROP TABLE IF EXISTS SMS_Messages;
+      DROP TABLE IF EXISTS Categories;
+      DROP TABLE IF EXISTS SyncMetadata;
+    `);
+    
+    // Re-initialize schema and default data
+    await initializeDatabase();
+    console.log('Database reset successfully');
+    return true;
+  } catch (error) {
+    console.error('Error resetting database:', error);
     throw error;
   }
 };

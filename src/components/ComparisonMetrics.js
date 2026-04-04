@@ -1,8 +1,7 @@
-import React from 'react';
 import {
-  View,
+  StyleSheet,
   Text,
-  StyleSheet
+  View
 } from 'react-native';
 
 const ComparisonMetrics = ({ currentMonth, previousMonth, selectedMonth }) => {
@@ -20,8 +19,7 @@ const ComparisonMetrics = ({ currentMonth, previousMonth, selectedMonth }) => {
   const percentageChange = previousMonth > 0 ? ((difference / previousMonth) * 100).toFixed(1) : 0;
   const isIncrease = difference > 0;
 
-  const yearToDateTotal = 200000; // Placeholder - would be calculated from data
-  const dailyAverage = selectedMonth > 0 ? selectedMonth / 30 : 0;
+  const dailyAverage = previousMonth > 0 ? previousMonth / 30 : 0;
 
   return (
     <View style={styles.container}>
@@ -57,7 +55,7 @@ const ComparisonMetrics = ({ currentMonth, previousMonth, selectedMonth }) => {
         </View>
 
         <View style={styles.comparisonBox}>
-          <Text style={styles.comparisonLabel}>Daily Avg</Text>
+          <Text style={styles.comparisonLabel}>Last Month Daily Avg</Text>
           <Text style={styles.metricValue}>₹{dailyAverage.toFixed(2)}</Text>
         </View>
       </View>
