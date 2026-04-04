@@ -1,0 +1,117 @@
+{
+  "banks": {
+    "ICICI": {
+      "name": "ICICI Bank",
+      "patterns": [
+        {
+          "description": "Standard debit pattern",
+          "regex": "(?:Dear Customer|ICICI).*?(?:Dear Customer)?.{0,200}?(?:Debit|debited|Debit of).{0,50}?(?:₹|Rs\\.?|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?).{0,200}?(?:at|from|to)\\s*([^.]+?)(?:\\.|at|on|\\s{2})",
+          "amountGroup": 1,
+          "merchantGroup": 2,
+          "type": "debit"
+        },
+        {
+          "description": "Credit pattern",
+          "regex": "(?:Credit|Credited).{0,100}?(?:₹|Rs\\.?|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?).{0,100}?from\\s*([^.]+?)(?:\\.|\\s{2})",
+          "amountGroup": 1,
+          "merchantGroup": 2,
+          "type": "credit"
+        },
+        {
+          "description": "Simple amount after INR",
+          "regex": "(?:₹|Rs|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?)",
+          "amountGroup": 1,
+          "merchantGroup": -1,
+          "type": "generic"
+        }
+      ],
+      "senders": ["ICICIBANK", "ICICI", "ICICIBANK.COM"]
+    },
+    "SBI": {
+      "name": "State Bank of India",
+      "patterns": [
+        {
+          "description": "SBI debit pattern",
+          "regex": "(?:SBI|State Bank).*?(?:Debit|Debited).{0,100}?(?:₹|Rs\\.?|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?).{0,150}?(?:at|Merchant|from)\\s*([^.]+?)(?:\\.|\\s{2}|Ref|Available)",
+          "amountGroup": 1,
+          "merchantGroup": 2,
+          "type": "debit"
+        },
+        {
+          "description": "SBI credit pattern",
+          "regex": "(?:Credit|Credited).{0,100}?(?:₹|Rs\\.?|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?).{0,100}?(?:from|to|in)\\s*([^.]+?)(?:\\.|Ref)",
+          "amountGroup": 1,
+          "merchantGroup": 2,
+          "type": "credit"
+        },
+        {
+          "description": "Simple amount after INR",
+          "regex": "(?:₹|Rs|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?)",
+          "amountGroup": 1,
+          "merchantGroup": -1,
+          "type": "generic"
+        }
+      ],
+      "senders": ["SBI", "SBIALERTS", "STATE BANK"]
+    },
+    "BOB": {
+      "name": "Bank of Baroda",
+      "patterns": [
+        {
+          "description": "BoB debit pattern",
+          "regex": "(?:Bank of Baroda|BOB).*?(?:Debit|Debited).{0,100}?(?:₹|Rs\\.?|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?).{0,150}?(?:at|Merchant|Txn)\\s*([^.]+?)(?:\\.|Ref|Balance)",
+          "amountGroup": 1,
+          "merchantGroup": 2,
+          "type": "debit"
+        },
+        {
+          "description": "BoB credit pattern",
+          "regex": "(?:Credit|Credited).{0,100}?(?:₹|Rs\\.?|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?).{0,100}?(?:to|in)\\s*([^.]+?)(?:\\.|Ref|Balance)",
+          "amountGroup": 1,
+          "merchantGroup": 2,
+          "type": "credit"
+        },
+        {
+          "description": "Simple amount after INR",
+          "regex": "(?:₹|Rs|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?)",
+          "amountGroup": 1,
+          "merchantGroup": -1,
+          "type": "generic"
+        }
+      ],
+      "senders": ["BOB", "BANKOFBARODA", "BARODA"]
+    },
+    "GRAMIN": {
+      "name": "Baroda UP Gramin Bank",
+      "patterns": [
+        {
+          "description": "Gramin bank debit pattern",
+          "regex": "(?:Baroda|Gramin|UP Gramin).*?(?:Debit|Debited|Withdrawal).{0,100}?(?:₹|Rs\\.?|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?).{0,150}?(?:at|from|Merchant)\\s*([^.]+?)(?:\\.|Ref|Balance|Available)",
+          "amountGroup": 1,
+          "merchantGroup": 2,
+          "type": "debit"
+        },
+        {
+          "description": "Gramin bank credit pattern",
+          "regex": "(?:Credit|Credited|Deposit).{0,100}?(?:₹|Rs\\.?|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?).{0,100}?(?:to|from|in)\\s*([^.]+?)(?:\\.|Ref|Balance)",
+          "amountGroup": 1,
+          "merchantGroup": 2,
+          "type": "credit"
+        },
+        {
+          "description": "Simple amount after INR",
+          "regex": "(?:₹|Rs|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?)",
+          "amountGroup": 1,
+          "merchantGroup": -1,
+          "type": "generic"
+        }
+      ],
+      "senders": ["GRAMIN", "BARODAGRAMIN", "UPGRAMIN"]
+    }
+  },
+  "currencyPatterns": {
+    "primary": "₹",
+    "secondary": ["INR", "Rs", "Rs."]
+  },
+  "ignoredSenders": ["OTP", "AMAZON_NOTIFICATIONS", "FLIPKART", "GOOGLE", "APPLE"]
+}

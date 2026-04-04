@@ -1,0 +1,454 @@
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  Text,
+  SafeAreaView,
+  TouchableOpacity
+} from 'react-native';
+import { useSelector, useDispatch } from 'react-redux';
+import Button from '../components/Button';
+import Card from '../components/Card';
+import CategoryPieChart from '../components/CategoryPieChart';
+import SimpleBarChart from '../components/SimpleBarChart';
+import DailySpendingTrend from '../components/DailySpendingTrend';
+import ComparisonMetrics from '../components/ComparisonMetrics';
+import RecentTransactions from '../components/RecentTransactions';
+import { getExpenses } from '../database/db';
+import { setExpenses } from '../store/slices/expensesSlice';
+import {
+  calculateTotalExpenses,
+  calculateByCategory,
+  getMonthDateRange
+} from '../utils/calculations';
+
+const DashboardScreen = ({ navigation }) => {
+  const dispatch = useDispatch();
+  const { expenses } = useSelector(state => state.expenses);
+  const [selectedMonth, setSelectedMonth] = useState(new Date());
+  const [monthlyTotal, setMonthlyTotal] = useState(0);
+  const [categoryBreakdown, setCategoryBreakdown] = useState({});
+  const [previousMonthTotal, setPreviousMonthTotal] = useState(0);
+  const [topCategories, setTopCategories] = useState([]);
+  const [yearToDateTotal, setYearToDateTotal] = useState(0);
+
+  useEffect(() => {
+    loadDashboardData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth]);
+
+  const loadDashboardData = async () => {
+    try {
+      const currentYear = selectedMonth.getFullYear();
+      const currentMonth = selectedMonth.getMonth() + 1;
+
+      // Load current month data
+      const { fromDate, toDate } = getMonthDateRange(currentYear, currentMonth);
+      const currentExps = await getExpenses({
+        fromDate: fromDate.toISOString(),
+        toDate: toDate.toISOString()
+      });
+      dispatch(setExpenses(currentExps || []));
+
+      // Calculate current month metrics
+      const total = calculateTotalExpenses(currentExps || [], fromDate, toDate);
+      const breakdown = calculateByCategory(currentExps || [], fromDate, toDate);
+      setMonthlyTotal(total);
+      setCategoryBreakdown(breakdown);
+
+      // Calculate top 5 categories
+      const topCats = Object.entries(breakdown)
+        .map(([name, data]) => ({
+          name,
+          value: data.total,
+          color: getCategoryColor(name),
+          count: data.count
+        }))
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 5);
+      setTopCategories(topCats);
+
+      // Load previous month data
+      const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1;
+      const prevYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+      const { fromDate: prevFromDate, toDate: prevToDate } = getMonthDateRange(prevYear, prevMonth);
+      const prevExps = await getExpenses({
+        fromDate: prevFromDate.toISOString(),
+        toDate: prevToDate.toISOString()
+      });
+      const prevTotal = calculateTotalExpenses(prevExps || [], prevFromDate, prevToDate);
+      setPreviousMonthTotal(prevTotal);
+
+      // Calculate year-to-date total
+      const yearStart = new Date(currentYear, 0, 1);
+      const { fromDate: yearFromDate, toDate: yearToDate } = getMonthDateRange(currentYear, 12);
+      yearFromDate.setMonth(0);
+      yearFromDate.setDate(1);
+      yearToDate.setDate(toDate.getDate());
+
+      const yearExpenses = await getExpenses({
+        fromDate: yearFromDate.toISOString(),
+        toDate: yearToDate.toISOString()
+      });
+      const yearTotal = calculateTotalExpenses(yearExpenses || [], yearFromDate, yearToDate);
+      setYearToDateTotal(yearTotal);
+    } catch (_error) {
+      console.error('Error loading dashboard data:', _error);
+    }
+  };
+
+  const getCategoryColor = (category) => {
+    const colors = {
+      Food: '#f87171',
+      Transport: '#fb923c',
+      Entertainment: '#a78bfa',
+      Shopping: '#ec4899',
+      Bills: '#3b82f6',
+      Health: '#10b981',
+      Education: '#8b5cf6',
+      Other: '#6b7280'
+    };
+    return colors[category] || '#6b7280';
+  };
+
+  const handlePreviousMonth = () => {
+    const prev = new Date(selectedMonth);
+    prev.setMonth(prev.getMonth() - 1);
+    setSelectedMonth(prev);
+  };
+
+  const handleNextMonth = () => {
+    const next = new Date(selectedMonth);
+    next.setMonth(next.getMonth() + 1);
+    setSelectedMonth(next);
+  };
+
+  const monthName = selectedMonth.toLocaleString('en-IN', {
+    month: 'long',
+    year: 'numeric'
+  });
+
+  const transactionCount = expenses.length;
+  const avgPerTransaction = transactionCount > 0 ? monthlyTotal / transactionCount : 0;
+  const daysInSelectedMonth = daysInMonth(selectedMonth);
+  const avgPerDay = monthlyTotal / daysInSelectedMonth;
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* Header with Month Navigation */}
+        <Card style={styles.monthCard}>
+          <View style={styles.monthHeader}>
+            <TouchableOpacity onPress={handlePreviousMonth} style={styles.navButton}>
+              <Text style={styles.navArrow}>‹</Text>
+            </TouchableOpacity>
+            <Text style={styles.monthName}>{monthName}</Text>
+            <TouchableOpacity onPress={handleNextMonth} style={styles.navButton}>
+              <Text style={styles.navArrow}>›</Text>
+            </TouchableOpacity>
+          </View>
+        </Card>
+
+        {/* Main Summary Card */}
+        <Card style={styles.summaryCard}>
+          <Text style={styles.summaryLabel}>Total Spent</Text>
+          <Text style={styles.totalAmount}>₹{monthlyTotal.toFixed(2)}</Text>
+          <View style={styles.summaryMeta}>
+            <Text style={styles.summarySubtext}>
+              {transactionCount} transaction{transactionCount !== 1 ? 's' : ''}
+            </Text>
+            <Text style={styles.summarySeparator}>•</Text>
+            <Text style={styles.summarySubtext}>
+              ₹{avgPerDay.toFixed(2)}/day
+            </Text>
+          </View>
+        </Card>
+
+        {/* Year-to-Date Summary */}
+        <Card style={styles.yearCard}>
+          <Text style={styles.yearLabel}>📅 Year to Date</Text>
+          <Text style={styles.yearTotal}>₹{yearToDateTotal.toFixed(2)}</Text>
+          <Text style={styles.yearSubtext}>
+            {(yearToDateTotal / monthlyTotal).toFixed(1)}x this month
+          </Text>
+        </Card>
+
+        {/* Comparison Metrics */}
+        {previousMonthTotal > 0 && (
+          <Card>
+            <Text style={styles.sectionTitle}>📊 Month Comparison</Text>
+            <ComparisonMetrics
+              currentMonth={monthlyTotal}
+              previousMonth={previousMonthTotal}
+              selectedMonth={selectedMonth}
+            />
+          </Card>
+        )}
+
+        {/* Daily Spending Trend */}
+        <Card>
+          <Text style={styles.sectionTitle}>📈 Daily Trend (Last 7 Days)</Text>
+          <DailySpendingTrend expenses={expenses} daysToShow={7} />
+        </Card>
+
+        {/* Top Categories Bar Chart */}
+        {topCategories.length > 0 && (
+          <Card>
+            <Text style={styles.sectionTitle}>🏆 Top Categories</Text>
+            <SimpleBarChart
+              data={topCategories}
+              maxValue={topCategories[0]?.value || 1}
+              height={220}
+            />
+          </Card>
+        )}
+
+        {/* Category Breakdown */}
+        {Object.keys(categoryBreakdown).length > 0 && (
+          <Card>
+            <Text style={styles.sectionTitle}>🍱 All Categories</Text>
+            <CategoryPieChart categories={categoryBreakdown} />
+          </Card>
+        )}
+
+        {/* Key Statistics */}
+        <Card>
+          <Text style={styles.sectionTitle}>📋 Statistics</Text>
+          <View style={styles.statsGrid}>
+            <View style={styles.statBox}>
+              <Text style={styles.statValue}>₹{avgPerDay.toFixed(2)}</Text>
+              <Text style={styles.statLabel}>Daily Avg</Text>
+            </View>
+
+            <View style={styles.statBox}>
+              <Text style={styles.statValue}>{transactionCount}</Text>
+              <Text style={styles.statLabel}>Transactions</Text>
+            </View>
+
+            <View style={styles.statBox}>
+              <Text style={styles.statValue}>₹{avgPerTransaction.toFixed(0)}</Text>
+              <Text style={styles.statLabel}>Avg Amount</Text>
+            </View>
+          </View>
+        </Card>
+
+        {/* Recent Transactions */}
+        {expenses.length > 0 && (
+          <Card>
+            <Text style={styles.sectionTitle}>⏰ Recent Transactions</Text>
+            <RecentTransactions expenses={expenses} limit={5} />
+          </Card>
+        )}
+
+        {/* Empty State */}
+        {monthlyTotal === 0 && (
+          <Card style={styles.emptyCard}>
+            <Text style={styles.emptyText}>No expenses this month</Text>
+            <Text style={styles.emptySubtext}>
+              Start adding expenses to see your dashboard
+            </Text>
+          </Card>
+        )}
+
+        <View style={styles.spacer} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const daysInMonth = (date) => {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f3f4f6'
+  },
+  scrollView: {
+    padding: 12
+  },
+  monthCard: {
+    marginBottom: 12
+  },
+  monthHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12
+  },
+  navButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    backgroundColor: '#f3f4f6',
+    borderRadius: 6
+  },
+  navArrow: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#1f2937'
+  },
+  monthName: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1f2937',
+    flex: 1,
+    textAlign: 'center'
+  },
+  summaryCard: {
+    backgroundColor: '#3b82f6',
+    marginBottom: 12,
+    padding: 24
+  },
+  summaryLabel: {
+    fontSize: 13,
+    color: '#93c5fd',
+    fontWeight: '500',
+    marginBottom: 8
+  },
+  totalAmount: {
+    fontSize: 42,
+    fontWeight: '700',
+    color: '#fff',
+    marginBottom: 8
+  },
+  summaryMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8
+  },
+  summarySubtext: {
+    fontSize: 12,
+    color: '#dbeafe'
+  },
+  summarySeparator: {
+    color: '#dbeafe',
+    fontSize: 12
+  },
+  yearCard: {
+    backgroundColor: '#10b981',
+    marginBottom: 12,
+    padding: 16
+  },
+  yearLabel: {
+    fontSize: 12,
+    color: '#6ee7b7',
+    fontWeight: '600',
+    marginBottom: 6
+  },
+  yearTotal: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#fff',
+    marginBottom: 6
+  },
+  yearSubtext: {
+    fontSize: 12,
+    color: '#a7f3d0'
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1f2937',
+    marginBottom: 12,
+    paddingBottom: 8,
+    borderBottomWidth: 2,
+    borderBottomColor: '#dbeafe'
+  },
+  categoryRow: {
+    marginBottom: 16,
+    paddingBottom: 12,
+    borderBottomColor: '#e5e7eb',
+    borderBottomWidth: 1
+  },
+  categoryInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8
+  },
+  categoryDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    marginRight: 12
+  },
+  categoryName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1f2937'
+  },
+  categoryCount: {
+    fontSize: 12,
+    color: '#9ca3af',
+    marginTop: 2
+  },
+  categoryStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8
+  },
+  categoryAmount: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1f2937'
+  },
+  categoryPercentage: {
+    fontSize: 12,
+    color: '#6b7280',
+    fontWeight: '600'
+  },
+  categoryBar: {
+    height: 6,
+    backgroundColor: '#e5e7eb',
+    borderRadius: 3,
+    overflow: 'hidden'
+  },
+  categoryBarFill: {
+    height: '100%',
+    borderRadius: 3
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12
+  },
+  statBox: {
+    flex: 1,
+    backgroundColor: '#f0f9ff',
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center'
+  },
+  statValue: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#3b82f6',
+    marginBottom: 4
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#6b7280',
+    fontWeight: '500'
+  },
+  emptyCard: {
+    paddingVertical: 40,
+    alignItems: 'center'
+  },
+  emptyText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#6b7280',
+    marginBottom: 8
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: '#9ca3af'
+  },
+  spacer: {
+    height: 24
+  }
+});
+
+export default DashboardScreen;
