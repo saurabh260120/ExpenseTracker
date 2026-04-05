@@ -1,5 +1,4 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Card from './Card';
 
 const ExpenseListItem = ({ expense }) => {
@@ -18,8 +17,6 @@ const ExpenseListItem = ({ expense }) => {
     switch (expense.type) {
       case 'group':
         return `Group (${expense.groupName})`;
-      case 'cc_transfer':
-        return 'CC Transfer';
       default:
         return 'Personal';
     }

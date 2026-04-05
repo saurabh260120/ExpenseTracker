@@ -40,7 +40,8 @@ const SMSListScreen = ({ navigation }) => {
     status: 'all',
     bank: 'all',
     minAmount: 0,
-    date: null
+    date: null,
+    txnType: 'all'
   });
 
   // Action Modal
@@ -101,6 +102,19 @@ const SMSListScreen = ({ navigation }) => {
       filtered = filtered.filter(m => {
         if (!m.receivedDate) return false;
         return m.receivedDate.startsWith(filterDateStr);
+      });
+    }
+
+    // Transaction Type filter (debit/credit)
+    if (filters.txnType === 'debit') {
+      filtered = filtered.filter(m => {
+        const upper = m.messageText?.toUpperCase() || '';
+        return upper.includes('DEBIT') || upper.includes('WITHDRAWN') || upper.includes('WITHDRAWAL') || upper.includes('SPENT') || upper.includes('DEDUCTED');
+      });
+    } else if (filters.txnType === 'credit') {
+      filtered = filtered.filter(m => {
+        const upper = m.messageText?.toUpperCase() || '';
+        return upper.includes('CREDITED') || upper.includes('DEPOSIT') || upper.includes('RECEIVED');
       });
     }
 

@@ -31,6 +31,11 @@ const ExpenseFormScreen = ({ navigation, route }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [categoriesList, setCategoriesList] = useState([]);
+
+  // Expense list filters
+  const [expFilter, setExpFilter] = useState({ type: 'all', category: 'all', fromDate: null, toDate: null });
+  const [showFilterBar, setShowFilterBar] = useState(false);
+
   const [formData, setFormData] = useState({
     amount: '',
     category: '',
@@ -67,10 +72,14 @@ const ExpenseFormScreen = ({ navigation, route }) => {
       setCategoriesList(cats || []);
 
       const { fromDate, toDate } = getCurrentMonthDateRange();
-      const exps = await getExpenses({
-        fromDate: fromDate.toISOString(),
-        toDate: toDate.toISOString()
-      });
+      const queryFilters = {
+        fromDate: (expFilter.fromDate || fromDate).toISOString(),
+        toDate: (expFilter.toDate || toDate).toISOString()
+      };
+      if (expFilter.category !== 'all') queryFilters.category = expFilter.category;
+      if (expFilter.type !== 'all') queryFilters.type = expFilter.type;
+
+      const exps = await getExpenses(queryFilters);
       dispatch(setExpenses(exps || []));
     } catch (_error) {
       console.error('Error loading data:', _error);
@@ -89,11 +98,23 @@ const ExpenseFormScreen = ({ navigation, route }) => {
         return;
       }
 
+      const totalAmount = parseFloat(formData.amount);
+      const rawShare = formData.myShare ? parseFloat(formData.myShare) : null;
+      const myShareAmount = formData.type === 'group' && rawShare
+        ? (formData.shareType === 'percentage' ? (totalAmount * rawShare) / 100 : rawShare)
+        : null;
+      // Amount paid for others = total - my share
+      const othersShare = formData.type === 'group' && myShareAmount != null
+        ? Math.max(0, totalAmount - myShareAmount)
+        : null;
+
       const expenseData = {
         ...formData,
-        amount: parseFloat(formData.amount),
+        amount: totalAmount,
         expenseDate: formData.expenseDate.toISOString(),
-        myShare: formData.myShare ? parseFloat(formData.myShare) : null
+        myShare: myShareAmount,
+        othersShare,
+        shareType: 'amount' // Always save as absolute amount after conversion — prevents double-applying percentage
       };
 
       if (isEditing) {
@@ -179,12 +200,58 @@ const ExpenseFormScreen = ({ navigation, route }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>💰 My Expenses</Text>
-        <Button
-          label="+ Add Expense"
-          onPress={() => setShowForm(true)}
-          style={styles.addButton}
-        />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button
+            label="⚙ Filter"
+            onPress={() => setShowFilterBar(v => !v)}
+            variant="secondary"
+            style={styles.addButton}
+          />
+          <Button
+            label="+ Add"
+            onPress={() => setShowForm(true)}
+            style={styles.addButton}
+          />
+        </View>
       </View>
+
+      {/* Expense Filter Bar */}
+      {showFilterBar && (
+        <View style={styles.filterBar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterBarScroll}>
+            {/* Type Filter */}
+            {['all', 'personal', 'group'].map(t => (
+              <TouchableOpacity
+                key={t}
+                style={[styles.filterChip, expFilter.type === t && styles.filterChipActive]}
+                onPress={() => { setExpFilter(f => ({ ...f, type: t })); }}
+              >
+                <Text style={[styles.filterChipText, expFilter.type === t && styles.filterChipTextActive]}>
+                  {t === 'all' ? '🌐 All' : t === 'personal' ? '👤 Personal' : '👥 Group'}
+                </Text>
+              </TouchableOpacity>
+            ))}
+            {/* Category Filter */}
+            {['all', ...categoriesList.map(c => c.name)].map(cat => (
+              <TouchableOpacity
+                key={cat}
+                style={[styles.filterChip, expFilter.category === cat && styles.filterChipActive]}
+                onPress={() => { setExpFilter(f => ({ ...f, category: cat })); }}
+              >
+                <Text style={[styles.filterChipText, expFilter.category === cat && styles.filterChipTextActive]}>
+                  {cat === 'all' ? '📋 All Cats' : cat}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+          <TouchableOpacity
+            style={styles.filterApplyBtn}
+            onPress={loadData}
+          >
+            <Text style={styles.filterApplyText}>Apply</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <DayGroupedExpenseList
         expenses={expenses}
@@ -335,6 +402,22 @@ const ExpenseFormScreen = ({ navigation, route }) => {
                   value={formData.myShare}
                   onChangeText={text => setFormData({ ...formData, myShare: text })}
                 />
+                {/* Live preview of computed share */}
+                {formData.amount && formData.myShare && formData.shareType === 'percentage' && (
+                  <View style={styles.sharePreview}>
+                    <Text style={styles.sharePreviewText}>
+                      💡 Your share = ₹{((parseFloat(formData.amount) || 0) * (parseFloat(formData.myShare) || 0) / 100).toFixed(2)}
+                      {'   '}Paid for others = ₹{Math.max(0, (parseFloat(formData.amount) || 0) - ((parseFloat(formData.amount) || 0) * (parseFloat(formData.myShare) || 0) / 100)).toFixed(2)}
+                    </Text>
+                  </View>
+                )}
+                {formData.amount && formData.myShare && formData.shareType === 'amount' && (
+                  <View style={styles.sharePreview}>
+                    <Text style={styles.sharePreviewText}>
+                      💡 Paid for others = ₹{Math.max(0, (parseFloat(formData.amount) || 0) - (parseFloat(formData.myShare) || 0)).toFixed(2)}
+                    </Text>
+                  </View>
+                )}
               </>
             )}
 
@@ -394,6 +477,53 @@ const styles = StyleSheet.create({
   addButton: {
     marginBottom: 0
   },
+  filterBar: {
+    backgroundColor: '#fff',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
+  filterBarScroll: {
+    paddingHorizontal: 8,
+    gap: 8,
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
+  filterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    backgroundColor: '#f9fafb'
+  },
+  filterChipActive: {
+    backgroundColor: '#3b82f6',
+    borderColor: '#3b82f6'
+  },
+  filterChipText: {
+    fontSize: 12,
+    color: '#6b7280',
+    fontWeight: '500'
+  },
+  filterChipTextActive: {
+    color: '#fff'
+  },
+  filterApplyBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#3b82f6',
+    borderRadius: 8,
+    marginRight: 8
+  },
+  filterApplyText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '700'
+  },
   emptyContainer: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -442,21 +572,21 @@ const styles = StyleSheet.create({
     backgroundColor: '#f3f4f6'
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '700',
     color: '#1f2937',
-    marginTop: 20,
-    marginBottom: 12,
-    paddingBottom: 8,
+    marginTop: 10,
+    marginBottom: 8,
+    paddingBottom: 6,
     borderBottomWidth: 2,
     borderBottomColor: '#dbeafe'
   },
   label: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: '#374151',
-    marginBottom: 8,
-    marginTop: 12
+    marginBottom: 4,
+    marginTop: 8
   },
   input: {
     backgroundColor: '#fff',
@@ -464,7 +594,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 12,
-    paddingVertical: 11,
+    paddingVertical: 8,
     fontSize: 14,
     color: '#1f2937'
   },
@@ -495,11 +625,22 @@ const styles = StyleSheet.create({
   shareTypeTextSelected: {
     color: '#1e40af'
   },
+  sharePreview: {
+    backgroundColor: '#fef9c3',
+    borderRadius: 6,
+    padding: 10,
+    marginTop: 6
+  },
+  sharePreviewText: {
+    fontSize: 12,
+    color: '#78350f',
+    fontWeight: '500'
+  },
   buttonGroup: {
     flexDirection: 'row',
     gap: 12,
-    marginTop: 24,
-    marginBottom: 24
+    marginTop: 14,
+    marginBottom: 16
   },
   formButton: {
     flex: 1

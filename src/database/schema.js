@@ -38,6 +38,7 @@ export const SCHEMA = `
     type TEXT DEFAULT 'personal',
     groupName TEXT,
     myShare REAL,
+    othersShare REAL,
     shareType TEXT DEFAULT 'amount',
     isCCTransfer INTEGER DEFAULT 0,
     relatedExpenseId INTEGER,

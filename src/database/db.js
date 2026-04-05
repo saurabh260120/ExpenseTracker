@@ -139,8 +139,8 @@ export const createExpense = async (expenseData) => {
   const db = getDatabase();
   try {
     const result = await db.runAsync(
-      `INSERT INTO Expenses (amount, category, description, expenseDate, type, groupName, myShare, shareType, isCCTransfer, smsMessageId)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO Expenses (amount, category, description, expenseDate, type, groupName, myShare, othersShare, shareType, isCCTransfer, smsMessageId)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       expenseData.amount ?? null,
       expenseData.category ?? null,
       expenseData.description ?? null,
@@ -148,6 +148,7 @@ export const createExpense = async (expenseData) => {
       expenseData.type || 'personal',
       expenseData.groupName || null,
       expenseData.myShare || null,
+      expenseData.othersShare ?? null,
       expenseData.shareType || 'amount',
       expenseData.isCCTransfer ? 1 : 0,
       expenseData.smsMessageId || null

@@ -19,6 +19,12 @@ const FilterModal = ({ visible, onClose, onApply, filterState, setFilterState })
     { label: 'Ignored', value: 'ignored' }
   ];
 
+  const txnTypeOptions = [
+    { label: 'All', value: 'all' },
+    { label: 'Debit Only', value: 'debit' },
+    { label: 'Credit Only', value: 'credit' }
+  ];
+
   const bankOptions = [
     { label: 'All Banks', value: 'all' },
     { label: 'ICICI', value: 'ICICI' },
@@ -60,6 +66,32 @@ const FilterModal = ({ visible, onClose, onApply, filterState, setFilterState })
                     style={[
                       styles.optionText,
                       filterState.status === option.value && styles.optionTextActive
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          {/* Transaction Type Filter */}
+          <View style={styles.filterSection}>
+            <Text style={styles.filterLabel}>Transaction Type</Text>
+            <View style={styles.optionsContainer}>
+              {txnTypeOptions.map(option => (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[
+                    styles.optionButton,
+                    (filterState.txnType || 'all') === option.value && styles.optionButtonActive
+                  ]}
+                  onPress={() => setFilterState({ ...filterState, txnType: option.value })}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      (filterState.txnType || 'all') === option.value && styles.optionTextActive
                     ]}
                   >
                     {option.label}
@@ -141,7 +173,7 @@ const FilterModal = ({ visible, onClose, onApply, filterState, setFilterState })
             <TouchableOpacity
               style={[styles.button, styles.resetButton]}
               onPress={() => {
-                setFilterState({ status: 'all', bank: 'all', minAmount: 0, date: null });
+                setFilterState({ status: 'all', bank: 'all', minAmount: 0, date: null, txnType: 'all' });
               }}
             >
               <Text style={styles.resetButtonText}>Reset Filters</Text>

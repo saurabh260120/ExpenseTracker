@@ -1,9 +1,8 @@
-import React from 'react';
 import {
-  View,
-  Text,
   StyleSheet,
-  TouchableOpacity
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
 
 const EXPENSE_TYPES = [
@@ -18,12 +17,6 @@ const EXPENSE_TYPES = [
     label: 'Group',
     icon: '👥',
     description: 'Shared with others'
-  },
-  {
-    value: 'cc_transfer',
-    label: 'CC Transfer',
-    icon: '💳',
-    description: 'Paid via credit card'
   }
 ];
 
@@ -40,13 +33,8 @@ const ExpenseTypeSelector = ({ selectedType, onSelect }) => {
           onPress={() => onSelect(type.value)}
         >
           <Text style={styles.icon}>{type.icon}</Text>
-          <View style={styles.content}>
-            <Text style={styles.label}>{type.label}</Text>
-            <Text style={styles.description}>{type.description}</Text>
-          </View>
-          {selectedType === type.value && (
-            <Text style={styles.checkmark}>✓</Text>
-          )}
+          <Text style={styles.label}>{type.label}</Text>
+          <Text style={styles.description}>{type.description}</Text>
         </TouchableOpacity>
       ))}
     </View>
@@ -55,19 +43,21 @@ const ExpenseTypeSelector = ({ selectedType, onSelect }) => {
 
 const styles = StyleSheet.create({
   container: {
+    flexDirection: 'row',
+    gap: 10,
     marginBottom: 8
   },
   typeButton: {
-    flexDirection: 'row',
+    flex: 1,
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 8,
     backgroundColor: '#f9fafb',
     borderColor: '#d1d5db',
     borderWidth: 1,
-    borderRadius: 8,
-    marginBottom: 8,
-    gap: 12
+    borderRadius: 10,
+    gap: 2
   },
   typeButtonSelected: {
     backgroundColor: '#dbeafe',
@@ -75,25 +65,23 @@ const styles = StyleSheet.create({
     borderWidth: 2
   },
   icon: {
-    fontSize: 24
-  },
-  content: {
-    flex: 1
+    fontSize: 18
   },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 2
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#1f2937'
   },
   description: {
-    fontSize: 12,
-    color: '#6b7280'
+    fontSize: 10,
+    color: '#6b7280',
+    textAlign: 'center'
   },
   checkmark: {
-    fontSize: 18,
+    fontSize: 14,
     color: '#3b82f6',
-    fontWeight: '700'
+    fontWeight: '700',
+    marginTop: 2
   }
 });
 

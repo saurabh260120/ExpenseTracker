@@ -34,11 +34,13 @@ const DashboardScreen = ({ navigation }) => {
   const [previousMonthTotal, setPreviousMonthTotal] = useState(0);
   const [topCategories, setTopCategories] = useState([]);
   const [yearToDateTotal, setYearToDateTotal] = useState(0);
+  const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'personal' | 'group'
+  const [paidForOthers, setPaidForOthers] = useState(0);
 
   useEffect(() => {
     loadDashboardData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMonth]);
+  }, [selectedMonth, typeFilter]);
 
   const loadDashboardData = async () => {
     try {
@@ -47,10 +49,13 @@ const DashboardScreen = ({ navigation }) => {
 
       // Load current month data
       const { fromDate, toDate } = getMonthDateRange(currentYear, currentMonth);
-      const currentExps = await getExpenses({
+      const queryFilters = {
         fromDate: fromDate.toISOString(),
         toDate: toDate.toISOString()
-      });
+      };
+      if (typeFilter !== 'all') queryFilters.type = typeFilter;
+
+      const currentExps = await getExpenses(queryFilters);
       dispatch(setExpenses(currentExps || []));
 
       // Calculate current month metrics
@@ -67,9 +72,15 @@ const DashboardScreen = ({ navigation }) => {
           color: getCategoryColor(name),
           count: data.count
         }))
+        .filter(c => c.value > 0)
         .sort((a, b) => b.value - a.value)
         .slice(0, 5);
       setTopCategories(topCats);
+
+      // Paid for others (from group expenses, all time this month)
+      const allGroupExps = currentExps?.filter(e => e.type === 'group') || [];
+      const othersTotal = allGroupExps.reduce((sum, e) => sum + (e.othersShare || 0), 0);
+      setPaidForOthers(othersTotal);
 
       // Load previous month data
       const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1;
@@ -83,7 +94,6 @@ const DashboardScreen = ({ navigation }) => {
       setPreviousMonthTotal(prevTotal);
 
       // Calculate year-to-date total
-      const yearStart = new Date(currentYear, 0, 1);
       const { fromDate: yearFromDate, toDate: yearToDate } = getMonthDateRange(currentYear, 12);
       yearFromDate.setMonth(0);
       yearFromDate.setDate(1);
@@ -190,6 +200,30 @@ const DashboardScreen = ({ navigation }) => {
             </Text>
           </View>
         </Card>
+
+        {/* Personal / Group Filter */}
+        <View style={styles.typeFilterRow}>
+          {['all','personal','group'].map(t => (
+            <TouchableOpacity
+              key={t}
+              style={[styles.typeFilterBtn, typeFilter === t && styles.typeFilterBtnActive]}
+              onPress={() => setTypeFilter(t)}
+            >
+              <Text style={[styles.typeFilterText, typeFilter === t && styles.typeFilterTextActive]}>
+                {t === 'all' ? '🌐 All' : t === 'personal' ? '👤 Personal' : '👥 Group'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Paid for Others card - show when group expenses exist */}
+        {paidForOthers > 0 && (
+          <Card style={styles.othersCard}>
+            <Text style={styles.othersLabel}>🤝 Paid for Others this month</Text>
+            <Text style={styles.othersAmount}>₹{paidForOthers.toFixed(2)}</Text>
+            <Text style={styles.othersSubtext}>Amount you spent on behalf of others in group expenses</Text>
+          </Card>
+        )}
 
         {/* Year-to-Date Summary */}
         <Card style={styles.yearCard}>
@@ -498,6 +532,56 @@ const styles = StyleSheet.create({
   },
   spacer: {
     height: 24
+  },
+  typeFilterRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+    paddingHorizontal: 4
+  },
+  typeFilterBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    backgroundColor: '#f3f4f6',
+    borderWidth: 1,
+    borderColor: '#e5e7eb'
+  },
+  typeFilterBtnActive: {
+    backgroundColor: '#3b82f6',
+    borderColor: '#3b82f6'
+  },
+  typeFilterText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#374151'
+  },
+  typeFilterTextActive: {
+    color: '#fff'
+  },
+  othersCard: {
+    backgroundColor: '#f0fdf4',
+    borderWidth: 1,
+    borderColor: '#86efac',
+    marginBottom: 12,
+    padding: 16
+  },
+  othersLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#166534',
+    marginBottom: 4
+  },
+  othersAmount: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: '#15803d',
+    marginBottom: 4
+  },
+  othersSubtext: {
+    fontSize: 11,
+    color: '#4ade80'
   }
 });
 
