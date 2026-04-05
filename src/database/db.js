@@ -1,13 +1,13 @@
 import * as SQLite from 'expo-sqlite';
 import { SCHEMA, CATEGORIES_DEFAULT } from './schema';
 
-let db = null;
+// Open database synchronously to prevent React Native Fast Refresh (Hot Reload) NullPointerExceptions.
+// Expo SQLite caches the native JSI connection safely this way.
+const db = SQLite.openDatabaseSync('expense_tracker.db');
 
 export const initializeDatabase = async () => {
   try {
-    console.log('Opening database...');
-    db = await SQLite.openDatabaseAsync('expense_tracker.db');
-    console.log('Database opened successfully');
+    console.log('Database opened synchronously');
     
     // Initialize schema
     console.log('Executing schema...');
@@ -43,9 +43,6 @@ export const initializeDatabase = async () => {
 };
 
 export const getDatabase = () => {
-  if (!db) {
-    throw new Error('Database not initialized. Call initializeDatabase first.');
-  }
   return db;
 };
 
@@ -66,14 +63,12 @@ export const saveSMSMessage = async (smsData) => {
     const result = await db.runAsync(
       `INSERT INTO SMS_Messages (phoneNumber, messageText, parsedAmount, parsedMerchant, parsedBank, receivedDate)
        VALUES (?, ?, ?, ?, ?, ?)`,
-      [
-        smsData.phoneNumber ?? null,
-        smsData.messageText ?? null,
-        smsData.parsedAmount ?? null,
-        smsData.parsedMerchant ?? null,
-        smsData.parsedBank ?? null,
-        smsData.receivedDate ?? null
-      ]
+      smsData.phoneNumber ?? null,
+      smsData.messageText ?? null,
+      smsData.parsedAmount ?? null,
+      smsData.parsedMerchant ?? null,
+      smsData.parsedBank ?? null,
+      smsData.receivedDate ?? null
     );
     return result.lastInsertRowId;
   } catch (error) {
@@ -130,7 +125,8 @@ export const updateSMSMessage = async (smsId, updates) => {
 
     await db.runAsync(
       `UPDATE SMS_Messages SET ${setClause}, updatedAt = CURRENT_TIMESTAMP WHERE id = ?`,
-      [...values, smsId]
+      ...values, 
+      smsId
     );
   } catch (error) {
     console.error('Error updating SMS:', error);
@@ -145,18 +141,16 @@ export const createExpense = async (expenseData) => {
     const result = await db.runAsync(
       `INSERT INTO Expenses (amount, category, description, expenseDate, type, groupName, myShare, shareType, isCCTransfer, smsMessageId)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        expenseData.amount ?? null,
-        expenseData.category ?? null,
-        expenseData.description ?? null,
-        expenseData.expenseDate ?? null,
-        expenseData.type || 'personal',
-        expenseData.groupName || null,
-        expenseData.myShare || null,
-        expenseData.shareType || 'amount',
-        expenseData.isCCTransfer ? 1 : 0,
-        expenseData.smsMessageId || null
-      ]
+      expenseData.amount ?? null,
+      expenseData.category ?? null,
+      expenseData.description ?? null,
+      expenseData.expenseDate ?? null,
+      expenseData.type || 'personal',
+      expenseData.groupName || null,
+      expenseData.myShare || null,
+      expenseData.shareType || 'amount',
+      expenseData.isCCTransfer ? 1 : 0,
+      expenseData.smsMessageId || null
     );
     return result.lastInsertRowId;
   } catch (error) {
@@ -208,7 +202,8 @@ export const updateExpense = async (expenseId, updates) => {
 
     await db.runAsync(
       `UPDATE Expenses SET ${setClause}, updatedAt = CURRENT_TIMESTAMP WHERE id = ?`,
-      [...values, expenseId]
+      ...values, 
+      expenseId
     );
   } catch (error) {
     console.error('Error updating expense:', error);
@@ -248,7 +243,9 @@ export const addCategory = async (categoryData) => {
   try {
     const result = await db.runAsync(
       'INSERT INTO Categories (name, color, icon, isCustom) VALUES (?, ?, ?, 1)',
-      [categoryData.name, categoryData.color || '#3b82f6', categoryData.icon || 'tag']
+      categoryData.name, 
+      categoryData.color || '#3b82f6', 
+      categoryData.icon || 'tag'
     );
     return result.lastInsertRowId;
   } catch (error) {
@@ -263,7 +260,8 @@ export const setSyncMetadata = async (key, value) => {
   try {
     await db.runAsync(
       'INSERT OR REPLACE INTO SyncMetadata (key, value) VALUES (?, ?)',
-      [key, value]
+      key, 
+      value
     );
   } catch (error) {
     console.error('Error setting metadata:', error);

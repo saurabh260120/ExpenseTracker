@@ -5,11 +5,28 @@ import parsersConfig from './parsers.json';
  */
 export const identifyBank = (phoneNumber, messageText) => {
   const textUpper = messageText.toUpperCase();
+  const phoneNumberUpper = phoneNumber?.toUpperCase()?.trim() || '';
+
+  // if phone number ends with -S or -T the the term before -S or -T and after first - is the bank name
+  if (phoneNumberUpper.endsWith('-S') || phoneNumberUpper.endsWith('-T')) {
+    let bankName = phoneNumberUpper.slice(3, -2);
+    if (bankName.includes("ICICIT")) return "ICICI";
+    if (bankName.includes("CANBNK")) return "CANARA";
+    if (bankName.includes("HDFCBK")) return "HDFC";
+    if (bankName.includes("SBIN")) return "SBI";
+    if (bankName.includes("UNIONB")) return "UNION";
+    if (bankName.includes("SSFBNK")) return "Suryoday";
+    if (bankName.includes("KOTAK")) return "KOTAK";
+    if (bankName.includes("IDBI")) return "IDBI";
+    if (bankName.includes("BOI")) return "BOI";
+    if (bankName.includes("AXIS")) return "AXIS";
+    return bankName;
+  }
 
   for (const [bankKey, bankConfig] of Object.entries(parsersConfig.banks)) {
     // Check sender
     if (phoneNumber && bankConfig.senders) {
-      if (bankConfig.senders.some(sender => phoneNumber.toUpperCase().includes(sender))) {
+      if (bankConfig.senders.some(sender => phoneNumberUpper.includes(sender))) {
         return bankKey;
       }
     }
@@ -28,14 +45,7 @@ export const identifyBank = (phoneNumber, messageText) => {
  */
 export const extractAmount = (messageText) => {
   // Try primary currency symbol first
-  const primaryRegex = new RegExp(`${parsersConfig.currencyPatterns.primary}\\s*([0-9,]+(?:\\.[0-9]{2})?)`);
-  const primaryMatch = messageText.match(primaryRegex);
 
-  if (primaryMatch && primaryMatch[1]) {
-    return parseFloat(primaryMatch[1].replace(/,/g, ''));
-  }
-
-  // Fallback to secondary patterns
   for (const secondary of parsersConfig.currencyPatterns.secondary) {
     const regex = new RegExp(`${secondary}\\s*([0-9,]+(?:\\.[0-9]{2})?)`, 'i');
     const match = messageText.match(regex);
@@ -43,6 +53,14 @@ export const extractAmount = (messageText) => {
     if (match && match[1]) {
       return parseFloat(match[1].replace(/,/g, ''));
     }
+  }
+
+  // Fallback to secondary patterns
+  const primaryRegex = new RegExp(`${parsersConfig.currencyPatterns.primary}\\s*([0-9,]+(?:\\.[0-9]{2})?)`);
+  const primaryMatch = messageText.match(primaryRegex);
+
+  if (primaryMatch && primaryMatch[1]) {
+    return parseFloat(primaryMatch[1].replace(/,/g, ''));
   }
 
   return null;
@@ -53,55 +71,20 @@ export const extractAmount = (messageText) => {
  */
 export const parseBankSMS = (phoneNumber, messageText) => {
   try {
-    const bankKey = identifyBank(phoneNumber, messageText);
-    
-    let bankConfig = bankKey ? parsersConfig.banks[bankKey] : null;
+
+    let bankName = identifyBank(phoneNumber, messageText);
     let amount = null;
     let merchant = null;
     let transactionType = 'unknown';
 
-    // Try each pattern if bank is known
-    if (bankConfig && bankConfig.patterns) {
-    for (const pattern of bankConfig.patterns) {
-      try {
-        const regex = new RegExp(pattern.regex, 'i');
-        const match = messageText.match(regex);
-
-        if (match) {
-          if (pattern.amountGroup > 0 && match[pattern.amountGroup]) {
-            amount = parseFloat(match[pattern.amountGroup].replace(/,/g, ''));
-          }
-
-          if (pattern.merchantGroup > 0 && match[pattern.merchantGroup]) {
-            merchant = match[pattern.merchantGroup].trim();
-          }
-
-          if (pattern.type !== 'generic') {
-            transactionType = pattern.type;
-          }
-
-          // If we found amount, use this pattern result
-          if (amount && (merchant || pattern.merchantGroup === -1)) {
-            break;
-          }
-        }
-      } catch (patternError) {
-        console.log(`Pattern error for bank ${bankKey}:`, patternError.message);
-        continue;
-      }
+    amount = extractAmount(messageText);
+    const textUpper = messageText.toUpperCase();
+    if (textUpper.includes('DEBIT') || textUpper.includes('WITHDRAWN') || textUpper.includes('WITHDRAWAL') || textUpper.includes('SPENT') || textUpper.includes('DEDUCTED')) {
+      transactionType = 'debit';
+    } else if (textUpper.includes('CREDITED') || textUpper.includes('DEPOSIT') || textUpper.includes('RECEIVED')) {
+      transactionType = 'credit';
     }
-  }
 
-    // Fallback: if no amount found, try generic extraction
-    if (!amount) {
-      amount = extractAmount(messageText);
-      const textUpper = messageText.toUpperCase();
-      if (textUpper.includes('DEBIT') || textUpper.includes('WITHDRAWN') || textUpper.includes('WITHDRAWAL') || textUpper.includes('SPENT')) {
-          transactionType = 'debit';
-      } else if (textUpper.includes('CREDIT') || textUpper.includes('DEPOSIT') || textUpper.includes('RECEIVED')) {
-          transactionType = 'credit';
-      }
-    }
 
     // If still no amount, we can't parse it as a transaction
     if (!amount) {
@@ -115,8 +98,8 @@ export const parseBankSMS = (phoneNumber, messageText) => {
     }
 
     return {
-      bank: bankKey || 'GENERIC',
-      bankName: bankConfig ? bankConfig.name : 'Unknown Bank',
+      bank: bankName || 'GENERIC',
+      bankName: bankName || 'Unknown Bank',
       amount,
       merchant: merchant || 'Unknown',
       type: transactionType,
@@ -148,8 +131,8 @@ export const isValidTransaction = (parsedData) => {
   if (!parsedData) return false;
 
   return (
-    parsedData.amount && 
-    parsedData.amount > 0 && 
+    parsedData.amount &&
+    parsedData.amount > 0 &&
     parsedData.merchant &&
     parsedData.bank &&
     parsedData.confidence >= 50
@@ -161,22 +144,16 @@ export const isValidTransaction = (parsedData) => {
  */
 export const shouldIgnoreSMS = (phoneNumber, messageText) => {
   const textUpper = messageText.toUpperCase();
-  const phoneUpper = phoneNumber.toUpperCase();
+  const phoneUpper = phoneNumber?.toUpperCase()?.trim() || '';
 
-  // Check against ignored senders
-  for (const ignoredSender of parsersConfig.ignoredSenders) {
-    if (phoneUpper.includes(ignoredSender) || textUpper.includes(ignoredSender)) {
-      return true;
-    }
+  // if phoneNumber Contains -S or -T at the end the return false, else return true
+  // In Indian Messeging System, if phoneNumber Contains -S or -T it means it is a service/transactional message
+  if (!phoneUpper.endsWith('-S') && !phoneUpper.endsWith('-T')) {
+    return true; // ignore this message
   }
 
-  // Ignore OTP and verification messages
-  if (textUpper.includes('OTP') || textUpper.includes('VERIFICATION') || textUpper.includes('CONFIRM')) {
-    return true;
-  }
-
-  // Ignore service messages
-  if (textUpper.includes('PROMOTIONAL') || textUpper.includes('ADVERTISEMENT')) {
+  // Ignore OTP, failed, and promotional messages
+  if (/(OTP|VERIFICATION|CONFIRM|UNSUCCESSFUL|FAILED|REJECTED|DECLINE|GENERATED|EXPIRED|PROMOTIONAL|ADVERTISEMENT|MANDATE)/.test(textUpper)) {
     return true;
   }
 

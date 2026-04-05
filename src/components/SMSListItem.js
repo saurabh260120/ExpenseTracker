@@ -1,10 +1,29 @@
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Card from './Card';
 
 const SMSListItem = ({ sms, onMarkExpense, onMarkIgnore }) => {
   const isExpense = sms.isExpense === 1 || sms.isExpense === true;
   const isIgnored = sms.isIgnored === 1 || sms.isIgnored === true;
   const isPending = !isExpense && !isIgnored;
+
+  const formatDate = (isoString) => {
+    if (!isoString) return '';
+    const d = new Date(isoString);
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}-${month}-${year}`;
+  };
+
+  const getTransactionType = () => {
+    if (sms.transactionType) return sms.transactionType.toUpperCase() === 'CREDIT' ? 'Credited' : 'Debited';
+    const upperText = sms.messageText?.toUpperCase() || '';
+    if (upperText.includes('CREDITED') || upperText.includes('DEPOSIT') || upperText.includes('RECEIVED')) return 'Credited';
+    return 'Debited';
+  };
+
+  const txnType = getTransactionType();
+  const txnColor = txnType === 'Credited' ? '#10b981' : '#ef4444'; // Green for credit, Red for debit
 
   return (
     <Card style={styles.card}>
@@ -15,13 +34,17 @@ const SMSListItem = ({ sms, onMarkExpense, onMarkIgnore }) => {
             {sms.parsedMerchant || sms.messageText.substring(0, 50)}
           </Text>
           <Text style={styles.date}>
-            {new Date(sms.receivedDate).toLocaleDateString()}
+            {formatDate(sms.receivedDate)}
           </Text>
         </View>
 
         <View style={styles.rightContent}>
           {sms.parsedAmount && (
-            <Text style={styles.amount}>₹{sms.parsedAmount.toFixed(2)}</Text>
+            <View style={{ alignItems: 'flex-end', marginBottom: 8 }}>
+              <Text style={[styles.amount, { color: txnColor, marginBottom: 2 }]}>
+                {txnType === 'Credited' ? '+' : '-'}₹{sms.parsedAmount.toFixed(2)}
+              </Text>
+            </View>
           )}
 
           <View style={styles.statusContainer}>

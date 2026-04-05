@@ -142,14 +142,29 @@ const SMSListScreen = ({ navigation }) => {
       dispatch(setLoading(true));
 
       const deviceSMS = await fetchSMSFromDevice(days);
+      // Fetch existing DB messages to filter out duplicates BEFORE heavy parsing
+      const existingDBMessages = await getSMSMessages();
+      const existingSet = new Set(existingDBMessages.map(m => m.messageText + m.receivedDate));
+
       let savedCount = 0;
+      let ignoreCount = 0;
 
       // Process SMS messages
       for (const sms of deviceSMS) {
-        if (shouldIgnoreSMS(sms.address, sms.body)) {
+        const isoDate = new Date(sms.date).toISOString();
+
+        // 1. FAST CHECK: If it's already in the DB, skip it entirely!
+        if (existingSet.has(sms.body + isoDate)) {
           continue;
         }
 
+        // 2. SPAM CHECK: Avoid parsing useless/OTP messages
+        if (shouldIgnoreSMS(sms.address, sms.body)) {
+          ignoreCount++;
+          continue;
+        }
+
+        // 3. HEAVY PARSING: Only run parsing on brand new, non-spam messages
         const parsedData = parseBankSMS(sms.address, sms.body);
 
         // Skip saving if it's not a valid transaction (missing amount)
@@ -163,19 +178,20 @@ const SMSListScreen = ({ navigation }) => {
           parsedAmount: parsedData?.amount || null,
           parsedMerchant: parsedData?.merchant || null,
           parsedBank: parsedData?.bankName || null,
-          receivedDate: new Date(sms.date).toISOString()
+          receivedDate: isoDate
         };
 
         try {
           await saveSMSMessage(smsData);
           savedCount++;
+          existingSet.add(sms.body + isoDate); // prevent duplicates in current batch
         } catch (_err) {
           // SMS might already exist, skip
         }
       }
 
       await loadSMSMessages();
-      Alert.alert('Success', `Loaded ${deviceSMS.length} SMS (${savedCount} new)`);
+      Alert.alert('Success', `Loaded (${savedCount} new SMS)`);
     } catch (_error) {
       console.error('Error fetching SMS:', _error);
       Alert.alert('Error', 'Failed to fetch SMS messages. Using cached data.');

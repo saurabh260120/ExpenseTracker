@@ -1,13 +1,11 @@
-import { NativeModules, PermissionsAndroid } from 'react-native';
+import { Alert, PermissionsAndroid } from 'react-native';
 import SmsAndroid from 'react-native-get-sms-android';
 
 /**
  * Request SMS reading permissions from user
  */
 export const requestSMSPermission = async () => {
-  console.log("requestSMSPermission Called");
   try {
-    console.log("trying requestSMSPermission Called");
     const permission = await PermissionsAndroid.request(
       PermissionsAndroid.PERMISSIONS.READ_SMS,
       {
@@ -18,10 +16,9 @@ export const requestSMSPermission = async () => {
         buttonPositive: 'OK'
       }
     );
-    console.log("trying requestSMSPermission Called 2");
     return permission === PermissionsAndroid.RESULTS.GRANTED;
   } catch (error) {
-    console.log("Error requesting SMS Permission");
+    Alert.alert("Error requesting SMS permission");
     console.error('Error requesting SMS permission:', error);
     return false;
   }
@@ -57,8 +54,7 @@ export const fetchSMSFromDevice = async (daysBefore = 90) => {
       const granted = await requestSMSPermission();
       console.log("granted", granted);
       if (!granted) {
-        console.warn('SMS permission denied. Using mock data.');
-        return getMockSMS(daysBefore);
+        return [];
       }
     }
 
@@ -74,7 +70,7 @@ export const fetchSMSFromDevice = async (daysBefore = 90) => {
         JSON.stringify(filter),
         (fail) => {
           console.warn('Native module error, falling back to mock data:', fail);
-          resolve(getMockSMS(daysBefore));
+          resolve([]);
         },
         (count, smsList) => {
           try {
@@ -85,10 +81,10 @@ export const fetchSMSFromDevice = async (daysBefore = 90) => {
             } else {
               console.warn('No SMS found, falling back to mock data (or empty).');
               // Optionally resolve([]) instead if you don't want mock data when real device has 0 SMS
-              resolve([]); 
+              resolve([]);
             }
           } catch (e) {
-            resolve(getMockSMS(daysBefore));
+            resolve([]);
           }
         }
       );
@@ -96,45 +92,7 @@ export const fetchSMSFromDevice = async (daysBefore = 90) => {
   } catch (error) {
     console.error('Error fetching SMS:', error);
     alert("Error fetching SMS")
-    // Return mock data on any error
-    // return getMockSMS(daysBefore);
   }
-};
-
-/**
- * Mock SMS data for development/testing
- */
-const getMockSMS = (daysBefore = 90) => {
-  const now = new Date();
-
-  // Generate more realistic mock data based on days requested
-  const mockMessages = [];
-
-  for (let i = 0; i < Math.min(daysBefore, 20); i++) {
-    const banks = [
-      { address: 'ICICIBANK', prefix: 'ICICI' },
-      { address: 'SBIALERTS', prefix: 'SBI' },
-      { address: 'BOB', prefix: 'BOB' },
-      { address: 'BARODAGRAMIN', prefix: 'Baroda' }
-    ];
-
-    const bank = banks[i % banks.length];
-    const amounts = [500, 1500, 2000, 300, 1200, 800, 3000];
-    const merchants = ['Amazon', 'Flipkart', 'Zomato', 'Uber', 'Starbucks', 'Mall', 'Restaurant'];
-
-    mockMessages.push({
-      _id: i + 1,
-      address: bank.address,
-      body: `${bank.prefix}: Debit of ₹${amounts[i % amounts.length]} at ${merchants[i % merchants.length]} on ${String((i % 28) + 1).padStart(2, '0')} Apr 2026. Balance: ₹${50000 - i * 100}`,
-      date: new Date(now.getTime() - i * 24 * 60 * 60 * 1000).getTime()
-    });
-  }
-
-  return mockMessages.filter(msg => {
-    const msgDate = new Date(msg.date);
-    const cutoffDate = new Date(now.getTime() - daysBefore * 24 * 60 * 60 * 1000);
-    return msgDate >= cutoffDate;
-  });
 };
 
 export default {

@@ -25,7 +25,11 @@
           "type": "generic"
         }
       ],
-      "senders": ["ICICIBANK", "ICICI", "ICICIBANK.COM"]
+      "senders": [
+        "ICICIBANK",
+        "ICICI",
+        "ICICIBANK.COM"
+      ]
     },
     "SBI": {
       "name": "State Bank of India",
@@ -52,7 +56,11 @@
           "type": "generic"
         }
       ],
-      "senders": ["SBI", "SBIALERTS", "STATE BANK"]
+      "senders": [
+        "SBI",
+        "SBIALERTS",
+        "STATE BANK"
+      ]
     },
     "BOB": {
       "name": "Bank of Baroda",
@@ -79,7 +87,11 @@
           "type": "generic"
         }
       ],
-      "senders": ["BOB", "BANKOFBARODA", "BARODA"]
+      "senders": [
+        "BOB",
+        "BANKOFBARODA",
+        "BARODA"
+      ]
     },
     "GRAMIN": {
       "name": "Baroda UP Gramin Bank",
@@ -106,7 +118,11 @@
           "type": "generic"
         }
       ],
-      "senders": ["GRAMIN", "BARODAGRAMIN", "UPGRAMIN"]
+      "senders": [
+        "GRAMIN",
+        "BARODAGRAMIN",
+        "UPGRAMIN"
+      ]
     },
     "HDFC": {
       "name": "HDFC Bank",
@@ -133,12 +149,25 @@
           "type": "generic"
         }
       ],
-      "senders": ["HDFC", "HDFCBK"]
+      "senders": [
+        "HDFC",
+        "HDFCBK"
+      ]
     }
   },
   "currencyPatterns": {
     "primary": "₹",
-    "secondary": ["INR", "Rs", "Rs."]
+    "secondary": [
+      "INR",
+      "Rs",
+      "Rs."
+    ]
   },
-  "ignoredSenders": ["OTP", "AMAZON_NOTIFICATIONS", "FLIPKART", "GOOGLE", "APPLE"]
+  "ignoredSenders": [
+    "OTP",
+    "AMAZON_NOTIFICATIONS",
+    "FLIPKART",
+    "GOOGLE",
+    "APPLE"
+  ]
 }
