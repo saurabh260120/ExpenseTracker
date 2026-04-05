@@ -1,6 +1,5 @@
 import { NativeModules, PermissionsAndroid } from 'react-native';
-
-const { getInboxSMS } = NativeModules;
+import SmsAndroid from 'react-native-get-sms-android';
 
 /**
  * Request SMS reading permissions from user
@@ -9,18 +8,18 @@ export const requestSMSPermission = async () => {
   console.log("requestSMSPermission Called");
   try {
     console.log("trying requestSMSPermission Called");
-    // const permission = await PermissionsAndroid.request(
-    //   PermissionsAndroid.PERMISSIONS.READ_SMS,
-    //   {
-    //     title: 'SMS Permission Required',
-    //     message: 'This app needs access to your SMS to read bank transactions.',
-    //     buttonNeutral: 'Ask Me Later',
-    //     buttonNegative: 'Cancel',
-    //     buttonPositive: 'OK'
-    //   }
-    // );
+    const permission = await PermissionsAndroid.request(
+      PermissionsAndroid.PERMISSIONS.READ_SMS,
+      {
+        title: 'SMS Permission Required',
+        message: 'This app needs access to your SMS to read bank transactions.',
+        buttonNeutral: 'Ask Me Later',
+        buttonNegative: 'Cancel',
+        buttonPositive: 'OK'
+      }
+    );
     console.log("trying requestSMSPermission Called 2");
-    return false;
+    return permission === PermissionsAndroid.RESULTS.GRANTED;
   } catch (error) {
     console.log("Error requesting SMS Permission");
     console.error('Error requesting SMS permission:', error);
@@ -64,27 +63,41 @@ export const fetchSMSFromDevice = async (daysBefore = 90) => {
     }
 
     // Try to use native module for real SMS
-    if (getInboxSMS) {
-      try {
-        console.log('Reading real SMS from device for last', daysBefore, 'days');
-        const realSMS = await getInboxSMS.getSMS(daysBefore);
-        if (realSMS && realSMS.length > 0) {
-          console.log('Successfully fetched', realSMS.length, 'real SMS messages');
-          return realSMS;
-        }
-      } catch (nativeError) {
-        console.warn('Native module error, falling back to mock data:', nativeError);
-      }
-    } else {
-      console.warn('Native SMS module not available. Using mock data.');
-    }
+    console.log('Reading real SMS from device for last', daysBefore, 'days');
+    return new Promise((resolve, reject) => {
+      const filter = {
+        box: 'inbox',
+        minDate: new Date().getTime() - (daysBefore * 24 * 60 * 60 * 1000)
+      };
 
-    // Fallback to mock data
-    return getMockSMS(daysBefore);
+      SmsAndroid.list(
+        JSON.stringify(filter),
+        (fail) => {
+          console.warn('Native module error, falling back to mock data:', fail);
+          resolve(getMockSMS(daysBefore));
+        },
+        (count, smsList) => {
+          try {
+            const realSMS = JSON.parse(smsList);
+            if (realSMS && realSMS.length > 0) {
+              console.log('Successfully fetched', realSMS.length, 'real SMS messages');
+              resolve(realSMS);
+            } else {
+              console.warn('No SMS found, falling back to mock data (or empty).');
+              // Optionally resolve([]) instead if you don't want mock data when real device has 0 SMS
+              resolve([]); 
+            }
+          } catch (e) {
+            resolve(getMockSMS(daysBefore));
+          }
+        }
+      );
+    });
   } catch (error) {
     console.error('Error fetching SMS:', error);
+    alert("Error fetching SMS")
     // Return mock data on any error
-    return getMockSMS(daysBefore);
+    // return getMockSMS(daysBefore);
   }
 };
 

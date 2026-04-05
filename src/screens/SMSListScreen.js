@@ -16,7 +16,7 @@ import FilterModal from '../components/FilterModal';
 import SMSActionModal from '../components/SMSActionModal';
 import SMSListItem from '../components/SMSListItem';
 import { getSMSMessages, saveSMSMessage, updateSMSMessage } from '../database/db';
-import { parseBankSMS } from '../parsers/bankSmsParser';
+import { parseBankSMS, shouldIgnoreSMS } from '../parsers/bankSmsParser';
 import { fetchSMSFromDevice } from '../services/smsReader';
 import { setLoading, setSMSMessages } from '../store/slices/smsSlice';
 
@@ -146,7 +146,16 @@ const SMSListScreen = ({ navigation }) => {
 
       // Process SMS messages
       for (const sms of deviceSMS) {
+        if (shouldIgnoreSMS(sms.address, sms.body)) {
+          continue;
+        }
+
         const parsedData = parseBankSMS(sms.address, sms.body);
+
+        // Skip saving if it's not a valid transaction (missing amount)
+        if (!parsedData?.amount) {
+          continue;
+        }
 
         const smsData = {
           phoneNumber: sms.address,

@@ -18,6 +18,7 @@ import ComparisonMetrics from '../components/ComparisonMetrics';
 import RecentTransactions from '../components/RecentTransactions';
 import { getExpenses, resetDatabase } from '../database/db';
 import { setExpenses } from '../store/slices/expensesSlice';
+import { setSMSMessages } from '../store/slices/smsSlice';
 import {
   calculateTotalExpenses,
   calculateByCategory,
@@ -148,6 +149,7 @@ const DashboardScreen = ({ navigation }) => {
             try {
               await resetDatabase();
               await loadDashboardData();
+              dispatch(setSMSMessages([]));
               Alert.alert('Success', 'Database has been fully reset.');
             } catch (error) {
               Alert.alert('Error', 'Failed to reset database.');

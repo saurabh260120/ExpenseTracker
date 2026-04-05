@@ -55,17 +55,13 @@ export const parseBankSMS = (phoneNumber, messageText) => {
   try {
     const bankKey = identifyBank(phoneNumber, messageText);
     
-    if (!bankKey) {
-      console.log('Unknown bank SMS');
-      return null;
-    }
-
-    const bankConfig = parsersConfig.banks[bankKey];
+    let bankConfig = bankKey ? parsersConfig.banks[bankKey] : null;
     let amount = null;
     let merchant = null;
     let transactionType = 'unknown';
 
-    // Try each pattern
+    // Try each pattern if bank is known
+    if (bankConfig && bankConfig.patterns) {
     for (const pattern of bankConfig.patterns) {
       try {
         const regex = new RegExp(pattern.regex, 'i');
@@ -94,10 +90,22 @@ export const parseBankSMS = (phoneNumber, messageText) => {
         continue;
       }
     }
+  }
 
     // Fallback: if no amount found, try generic extraction
     if (!amount) {
       amount = extractAmount(messageText);
+      const textUpper = messageText.toUpperCase();
+      if (textUpper.includes('DEBIT') || textUpper.includes('WITHDRAWN') || textUpper.includes('WITHDRAWAL') || textUpper.includes('SPENT')) {
+          transactionType = 'debit';
+      } else if (textUpper.includes('CREDIT') || textUpper.includes('DEPOSIT') || textUpper.includes('RECEIVED')) {
+          transactionType = 'credit';
+      }
+    }
+
+    // If still no amount, we can't parse it as a transaction
+    if (!amount) {
+      return null;
     }
 
     // If still no merchant, use first few words of message
@@ -107,8 +115,8 @@ export const parseBankSMS = (phoneNumber, messageText) => {
     }
 
     return {
-      bank: bankKey,
-      bankName: bankConfig.name,
+      bank: bankKey || 'GENERIC',
+      bankName: bankConfig ? bankConfig.name : 'Unknown Bank',
       amount,
       merchant: merchant || 'Unknown',
       type: transactionType,

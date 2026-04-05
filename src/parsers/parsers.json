@@ -107,6 +107,33 @@
         }
       ],
       "senders": ["GRAMIN", "BARODAGRAMIN", "UPGRAMIN"]
+    },
+    "HDFC": {
+      "name": "HDFC Bank",
+      "patterns": [
+        {
+          "description": "Debit pattern",
+          "regex": "(?:HDFC).*?(?:Debit|Debited|Withdrawn).{0,100}?(?:₹|Rs\\.?|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?).{0,150}?(?:at|from|to)\\s*([^.]+?)(?:\\.|\\s{2}|Ref|Available)",
+          "amountGroup": 1,
+          "merchantGroup": 2,
+          "type": "debit"
+        },
+        {
+          "description": "Credit pattern",
+          "regex": "(?:Credit|Credited|Deposited).{0,100}?(?:₹|Rs\\.?|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?).{0,100}?(?:to|from|in)\\s*([^.]+?)(?:\\.|Ref|Available)",
+          "amountGroup": 1,
+          "merchantGroup": 2,
+          "type": "credit"
+        },
+        {
+          "description": "Generic money",
+          "regex": "(?:₹|Rs|INR)\\s*([0-9,]+(?:\\.[0-9]{2})?)",
+          "amountGroup": 1,
+          "merchantGroup": -1,
+          "type": "generic"
+        }
+      ],
+      "senders": ["HDFC", "HDFCBK"]
     }
   },
   "currencyPatterns": {

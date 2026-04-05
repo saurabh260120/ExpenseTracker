@@ -53,6 +53,16 @@ export const getDatabase = () => {
 export const saveSMSMessage = async (smsData) => {
   const db = getDatabase();
   try {
+    // Check for duplicate SMS message
+    const existing = await db.getFirstAsync(
+      'SELECT id FROM SMS_Messages WHERE messageText = ? AND receivedDate = ?',
+      smsData.messageText, smsData.receivedDate
+    );
+    
+    if (existing) {
+      return existing.id;
+    }
+
     const result = await db.runAsync(
       `INSERT INTO SMS_Messages (phoneNumber, messageText, parsedAmount, parsedMerchant, parsedBank, receivedDate)
        VALUES (?, ?, ?, ?, ?, ?)`,
