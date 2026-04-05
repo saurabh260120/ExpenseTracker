@@ -4,10 +4,10 @@ import {
   StyleSheet,
   ScrollView,
   Text,
-  SafeAreaView,
   TouchableOpacity,
   Alert
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector, useDispatch } from 'react-redux';
 import Button from '../components/Button';
 import Card from '../components/Card';
@@ -27,6 +27,7 @@ import {
 
 const DashboardScreen = ({ navigation }) => {
   const dispatch = useDispatch();
+  const insets = useSafeAreaInsets();
   const { expenses } = useSelector(state => state.expenses);
   const [selectedMonth, setSelectedMonth] = useState(new Date());
   const [monthlyTotal, setMonthlyTotal] = useState(0);
@@ -171,7 +172,7 @@ const DashboardScreen = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Header with Month Navigation */}
         <Card style={styles.monthCard}>
@@ -319,7 +320,7 @@ const DashboardScreen = ({ navigation }) => {
 
         <View style={styles.spacer} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

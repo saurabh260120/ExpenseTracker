@@ -3,13 +3,13 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import Button from '../components/Button';
 import FilterModal from '../components/FilterModal';
@@ -24,6 +24,7 @@ const SMS_PAGE_SIZE = 20;
 
 const SMSListScreen = ({ navigation }) => {
   const dispatch = useDispatch();
+  const insets = useSafeAreaInsets();
   const { messages, loading } = useSelector(state => state.sms);
   const [days, setDays] = useState(7);
 
@@ -242,7 +243,7 @@ const SMSListScreen = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <FlatList
         data={displayedMessages}
         keyExtractor={item => item.id.toString()}
@@ -418,7 +419,7 @@ const SMSListScreen = ({ navigation }) => {
           }
         }}
       />
-    </SafeAreaView>
+    </View>
   );
 };
 

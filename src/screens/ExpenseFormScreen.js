@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   Alert,
   Modal,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,7 +9,10 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
+import AIExpenseModal from '../components/AIExpenseModal';
 import Button from '../components/Button';
 import CategoryPicker from '../components/CategoryPicker';
 import DatePicker from '../components/DatePicker';
@@ -18,23 +20,28 @@ import DayGroupedExpenseList from '../components/DayGroupedExpenseList';
 import ExpenseTypeSelector from '../components/ExpenseTypeSelector';
 import { addCategory, createExpense, deleteExpense, getCategories, getExpenses, updateExpense } from '../database/db';
 import { setExpenses } from '../store/slices/expensesSlice';
-import { getCurrentMonthDateRange } from '../utils/calculations';
 
 const ExpenseFormScreen = ({ navigation, route }) => {
   const dispatch = useDispatch();
   const { expenses } = useSelector(state => state.expenses);
+  const insets = useSafeAreaInsets();
 
   // Extract SMS data from route params if coming from SMS screen
   const smsData = route?.params?.smsData;
 
   const [showForm, setShowForm] = useState(false);
+  const [showAI, setShowAI] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [categoriesList, setCategoriesList] = useState([]);
 
   // Expense list filters
-  const [expFilter, setExpFilter] = useState({ type: 'all', category: 'all', fromDate: null, toDate: null });
+  const [expFilter, setExpFilter] = useState({ type: 'all', category: 'all' });
   const [showFilterBar, setShowFilterBar] = useState(false);
+
+  // Date range filter — default: today to 30 days in future
+  const [fromDate, setFromDate] = useState(new Date());
+  const [toDate, setToDate] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 30); return d; });
 
   const [formData, setFormData] = useState({
     amount: '',
@@ -71,10 +78,9 @@ const ExpenseFormScreen = ({ navigation, route }) => {
       const cats = await getCategories();
       setCategoriesList(cats || []);
 
-      const { fromDate, toDate } = getCurrentMonthDateRange();
       const queryFilters = {
-        fromDate: (expFilter.fromDate || fromDate).toISOString(),
-        toDate: (expFilter.toDate || toDate).toISOString()
+        fromDate: fromDate.toISOString(),
+        toDate: toDate.toISOString()
       };
       if (expFilter.category !== 'all') queryFilters.category = expFilter.category;
       if (expFilter.type !== 'all') queryFilters.type = expFilter.type;
@@ -202,6 +208,12 @@ const ExpenseFormScreen = ({ navigation, route }) => {
         <Text style={styles.title}>💰 My Expenses</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button
+            label="✨ AI"
+            onPress={() => setShowAI(true)}
+            variant="secondary"
+            style={[styles.addButton, { borderColor: '#6366f1' }]}
+          />
+          <Button
             label="⚙ Filter"
             onPress={() => setShowFilterBar(v => !v)}
             variant="secondary"
@@ -215,41 +227,50 @@ const ExpenseFormScreen = ({ navigation, route }) => {
         </View>
       </View>
 
-      {/* Expense Filter Bar */}
+      {/* Date Range + Expense Filters */}
       {showFilterBar && (
         <View style={styles.filterBar}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterBarScroll}>
-            {/* Type Filter */}
-            {['all', 'personal', 'group'].map(t => (
-              <TouchableOpacity
-                key={t}
-                style={[styles.filterChip, expFilter.type === t && styles.filterChipActive]}
-                onPress={() => { setExpFilter(f => ({ ...f, type: t })); }}
-              >
-                <Text style={[styles.filterChipText, expFilter.type === t && styles.filterChipTextActive]}>
-                  {t === 'all' ? '🌐 All' : t === 'personal' ? '👤 Personal' : '👥 Group'}
-                </Text>
-              </TouchableOpacity>
-            ))}
-            {/* Category Filter */}
-            {['all', ...categoriesList.map(c => c.name)].map(cat => (
-              <TouchableOpacity
-                key={cat}
-                style={[styles.filterChip, expFilter.category === cat && styles.filterChipActive]}
-                onPress={() => { setExpFilter(f => ({ ...f, category: cat })); }}
-              >
-                <Text style={[styles.filterChipText, expFilter.category === cat && styles.filterChipTextActive]}>
-                  {cat === 'all' ? '📋 All Cats' : cat}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-          <TouchableOpacity
-            style={styles.filterApplyBtn}
-            onPress={loadData}
-          >
-            <Text style={styles.filterApplyText}>Apply</Text>
-          </TouchableOpacity>
+          {/* Date Range Row */}
+          <View style={styles.dateRangeRow}>
+            <View style={styles.dateRangeItem}>
+              <Text style={styles.dateRangeLabel}>From</Text>
+              <DatePicker selectedDate={fromDate} onSelect={setFromDate} />
+            </View>
+            <View style={styles.dateRangeItem}>
+              <Text style={styles.dateRangeLabel}>To</Text>
+              <DatePicker selectedDate={toDate} onSelect={setToDate} />
+            </View>
+          </View>
+          {/* Type + Category + Apply sub-row */}
+          <View style={styles.filterSubRow}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterBarScroll}>
+              {['all', 'personal', 'group'].map(t => (
+                <TouchableOpacity
+                  key={t}
+                  style={[styles.filterChip, expFilter.type === t && styles.filterChipActive]}
+                  onPress={() => { setExpFilter(f => ({ ...f, type: t })); }}
+                >
+                  <Text style={[styles.filterChipText, expFilter.type === t && styles.filterChipTextActive]}>
+                    {t === 'all' ? '🌐 All' : t === 'personal' ? '👤 Personal' : '👥 Group'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+              {['all', ...categoriesList.map(c => c.name)].map(cat => (
+                <TouchableOpacity
+                  key={cat}
+                  style={[styles.filterChip, expFilter.category === cat && styles.filterChipActive]}
+                  onPress={() => { setExpFilter(f => ({ ...f, category: cat })); }}
+                >
+                  <Text style={[styles.filterChipText, expFilter.category === cat && styles.filterChipTextActive]}>
+                    {cat === 'all' ? '📋 All Cats' : cat}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <TouchableOpacity style={styles.filterApplyBtn} onPress={loadData}>
+              <Text style={styles.filterApplyText}>Apply</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
 
@@ -282,7 +303,7 @@ const ExpenseFormScreen = ({ navigation, route }) => {
           });
         }}
       >
-        <SafeAreaView style={styles.modalContainer}>
+        <View style={[styles.modalContainer, { paddingTop: insets.top }]}>
           <View style={styles.modalHeader}>
             <TouchableOpacity
               onPress={() => {
@@ -297,7 +318,7 @@ const ExpenseFormScreen = ({ navigation, route }) => {
             <Text style={styles.modalTitle}>
               {isEditing ? 'Edit Expense' : 'Create Expense'}
             </Text>
-            <View style={{ width: 50 }} />
+            <View style={{ width: 60 }} />
           </View>
 
           <ScrollView style={styles.formContainer}>
@@ -450,8 +471,19 @@ const ExpenseFormScreen = ({ navigation, route }) => {
               />
             </View>
           </ScrollView>
-        </SafeAreaView>
+        </View>
       </Modal>
+
+      {/* AI Smart Entry Modal */}
+      <AIExpenseModal
+        visible={showAI}
+        onClose={() => setShowAI(false)}
+        categories={categoriesList}
+        onFill={(parsed) => {
+          setFormData(prev => ({ ...prev, ...parsed }));
+          setShowAI(false);
+        }}
+      />
     </SafeAreaView>
   );
 };
@@ -477,14 +509,31 @@ const styles = StyleSheet.create({
   addButton: {
     marginBottom: 0
   },
+  aiButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#eef2ff',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#6366f1'
+  },
+  aiButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#4338ca'
+  },
   filterBar: {
     backgroundColor: '#fff',
     paddingVertical: 8,
-    paddingHorizontal: 4,
     borderBottomWidth: 1,
     borderBottomColor: '#e5e7eb',
+    flexDirection: 'column'
+  },
+  filterSubRow: {
     flexDirection: 'row',
-    alignItems: 'center'
+    alignItems: 'center',
+    paddingTop: 8,
+    paddingHorizontal: 4
   },
   filterBarScroll: {
     paddingHorizontal: 8,
@@ -523,6 +572,22 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 12,
     fontWeight: '700'
+  },
+  dateRangeRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 8,
+    paddingTop: 8
+  },
+  dateRangeItem: {
+    flex: 1
+  },
+  dateRangeLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#6b7280',
+    marginBottom: 4,
+    paddingHorizontal: 4
   },
   emptyContainer: {
     justifyContent: 'center',
